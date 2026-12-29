@@ -318,6 +318,16 @@ function ensureImgProj() {
   return S.imgProjReady;
 }
 
+// 会话创建：worker 代理失败时自动回退主线程（兼容不支持 blob-worker import 的 webview）
+async function createSession(buf) {
+  try { return await ort.InferenceSession.create(buf, { executionProviders: ["wasm"] }); }
+  catch (e) {
+    console.warn("worker-proxy session failed, retrying on main thread:", e.message);
+    ort.env.wasm.proxy = false;
+    return ort.InferenceSession.create(buf, { executionProviders: ["wasm"] });
+  }
+}
+
 // TF-IDF(20000, sklearn-compatible) -> SVD64。与 exp017 JS 模拟校验同路径（diff 6e-08）。
 function tfidfSVD(text) {
   const z = new Float32Array(64);
@@ -359,31 +369,42 @@ async function main() {
   const data = jsonBuf(demoBuf);
   S.pets = data.pets; S.pool = data.pool || []; S.featOrder = data.feature_order; S.stats = data.stats;
   S.ridge = jsonBuf(ridgeBuf);
-  S.sM1 = await ort.InferenceSession.create(m1Buf, { executionProviders: ["wasm"] });
+  // 手机/低端设备识别：触屏 + 小屏 + 少核 —— 照片打分改为按需，M2 不预载省流量
+  S.mobile = matchMedia("(pointer: coarse)").matches || innerWidth < 640 || (navigator.hardwareConcurrency || 8) <= 4;
+  $("hud").textContent = "compiling runtime & model…";
+  S.sM1 = await createSession(m1Buf);
   const t1 = performance.now();
   scoreAll(); renderList();
-  S.perf.init = { firstPaintMs: +(t1 - t0).toFixed(0) };
+  S.perf.init = { firstPaintMs: +(t1 - t0).toFixed(0), mobile: S.mobile };
   $("loadbar").style.opacity = "0";
-  $("hud").textContent = `urgency ranking live (0.9MB tabular model) — text & photo features loading…`;
+  $("hud").textContent = S.mobile
+    ? "urgency ranking live (mobile mode) — tap a pet to score its photo"
+    : `urgency ranking live (0.9MB tabular model) — text & photo features loading…`;
   window.__perf();
   // 阶段二（后台 ~3.1MB）：文本特征就绪后全列表重打分 —— 排序精化（tabular 0.866 -> +text 0.89 口径）
   ensureTextAssets().then(() => {
     for (const p of S.pets) if (p.espeed !== undefined)
       runM1(vec(p)).then(r => { p.espeed = r.es; renderList(); });
-    if (!S.inspector) $("hud").textContent = `urgency ranking live · text features on — photo model loading…`;
+    if (!S.inspector) $("hud").textContent = S.mobile
+      ? `urgency ranking live · text features on · photo: tap a pet to score`
+      : `urgency ranking live · text features on — photo model loading…`;
   }).catch(e => showErr("text features failed: " + e.message));
-  // 阶段三（后台 10.6MB）：M2 照片模型，流式进度显示，就绪后照片分徽章渐次亮起（+photo 0.914 口径）
-  S.m2Ready = fetchProgress("m2_feature_b0_384_fp16.onnx", f => {
+  // 阶段三：M2 照片模型（10.6MB）——桌面预载+照片渐次亮起；手机按需（首次打开宠物才下载），省流量免卡顿
+  ensureM2().then(async () => {
+    await ensureImgProj();
+    if (!S.mobile) preloadPhotos();
+    initRefBanner();
+  }).catch(e => showErr("photo model failed: " + e.message));
+}
+
+function ensureM2() {
+  if (!S.m2Ready) S.m2Ready = fetchProgress("m2_feature_b0_384_fp16.onnx", f => {
     if (f - (S.lastM2pct || 0) >= 0.05) {
       S.lastM2pct = f;
       if (!S.inspector) $("hud").textContent = `urgency ranking live · text features on — photo model ${Math.round(f * 100)}%…`;
     }
-  }).then(b => ort.InferenceSession.create(b, { executionProviders: ["wasm"] }))
-    .then(s => { S.sM2f = s; return s; });
-  S.m2Ready.then(async () => {
-    await ensureImgProj();
-    preloadPhotos(); initRefBanner();
-  }).catch(e => showErr("photo model failed: " + e.message));
+  }).then(b => createSession(b)).then(s => { S.sM2f = s; return s; });
+  return S.m2Ready;
 }
 
 window.__perf = function () {
@@ -483,7 +504,7 @@ function renderList() {
     const w = Math.max(6, 100 * (p.espeed - min) / Math.max(max - min, 1e-9));
     const ub = urgencyBadge(p.espeed);
     const sc = S.photo[p.id];
-    const ph = sc !== undefined ? `<span class="tag">Photo ${sc.toFixed(0)}/100</span>` : "<span class='tag'>Photo…</span>";
+    const ph = sc !== undefined ? `<span class="tag">Photo ${sc.toFixed(0)}/100</span>` : (S.mobile ? "<span class='tag'>Photo — open to score</span>" : "<span class='tag'>Photo…</span>");
     const boost = (sc !== undefined && p.espeed >= 2.6 && sc < 35) ? `<span class="tag boost">📷 Needs Photo Boost</span>` : "";
     const human = `<b>${i + 1}. ${p.name}</b><span class="tag ${ub.cls}">${ub.label}</span>${ph}${boost}
         <div class="note">${p.species} · ${p.age_mo}mo · ${HEALTH[p.health]} · ${careNeedHint(p)}</div>
@@ -525,7 +546,7 @@ function imgToTensor(imgEl) {
 
 async function photoScore(imgEl) {
   const t = performance.now();
-  await S.m2Ready;
+  await ensureM2();
   await ensureImgProj();
   const { px, pxFlip, n } = imgToTensor(imgEl);
   const f1 = (await S.sM2f.run({ input: new ort.Tensor("float32", px, [1, 3, 384, 384]) })).logits;
