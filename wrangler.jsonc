@@ -1,0 +1,10 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "pawsponsor",
+  "account_id": "d4ddedc6bc0de8f836e7a2280f1c4174",
+  "compatibility_date": "2026-12-29",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./app/mvp"
+  }
+}
