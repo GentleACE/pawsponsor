@@ -64,8 +64,15 @@ def make_pet(i, pid):
 
 pets = [make_pet(i, pid) for i, pid in enumerate(picked)]
 pool = [make_pet(i, pid) for i, pid in enumerate(rest, start=len(picked))]
+# 全库特征统计（Inspector 模式 z-score 基准）
+mu = X24.mean(axis=0)
+sd = X24.std(axis=0).replace(0, 1e-9)
+stats = {"feat_order": COLS,
+         "mean": [round(float(v), 6) for v in mu.values],
+         "std": [round(float(v), 6) for v in sd.values]}
 (APP / "demo_data.json").write_text(json.dumps(
-    {"feature_order": COLS, "pets": pets, "pool": pool}, ensure_ascii=False), encoding="utf-8")
+    {"feature_order": COLS, "stats": stats, "pets": pets, "pool": pool},
+    ensure_ascii=False), encoding="utf-8")
 
 n_img = len(list((APP / "img").glob("r_*.jpg")))
 for f in (APP / "img").glob("p*.jpg"):
