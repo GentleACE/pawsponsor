@@ -85,3 +85,21 @@
 | 托管成本 | $0（静态资产免费层无限额度，构建分钟消耗 <1/次） |
 
 方法论披露：workers.dev 在中国大陆直连不可达，实测经本机代理出口（7897）执行；海外评委直连 Cloudflare 全球 CDN，时延预期更优。浏览器端精确冷加载遥测（Performance API，页面内置 `window.__perf()`）待首次真实访问采集，作为 writeup 附录补充。
+
+## 12. 首访加载体验改造（2026-12-29 深夜，commit 00c5614）
+
+触发：用户反馈线上"连通性很差"。诊断：带宽正常（代理出口 2-7MB/s），真正的坑是 **ort.min.js 默认包会从 jsdelivr 拉取 21MB 的 jsep wasm**（wasm-only 场景完全用不到），叠加首屏阻塞 4.6MB 且无进度反馈。
+
+三线改造：
+1. **自托管 wasm-only ORT**（ort/ort.wasm.min.js 48KB + ort-wasm-simd-threaded.wasm 11MB→gzip 线传 2.98MB，immutable 缓存）
+2. **三阶段渐进加载**：首屏阻塞仅 demo+ridge+M1 ≈ **3.94MB 线传**（旧版同口径 ~12.8MB，**3.2×**）；文本投影 2.7MB / 图片 PCA 0.26MB 改为按需懒加载，就绪后自动重打分（排序精化：tabular→+text→+photo 与 exp014-016 实验口径一一对应）
+3. **流式进度条**（Content-Length 分母逐字节累加）+ HUD 分阶段状态（photo model 45%…）
+
+| 指标 | 旧版 | 新版 |
+|---|---|---|
+| 首屏阻塞（线传） | ~12.8MB | **3.94MB** |
+| 第三方依赖 | jsdelivr（国内不稳） | 无（全自托管） |
+| 回访（immutable 命中） | 模型仍走 CDN 校验 | 全部本地缓存，仅 HTML+demo ~40KB |
+| 排序精化叙事 | 两阶段 | 三阶段（对应实验口径） |
+
+方法论：经代理测量（workers.dev 国内直连不可达）；海外直连更快。浏览器端 `window.__perf()` 遥测保留，首次真实访问可采集精确数据。
