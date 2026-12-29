@@ -1,0 +1,78 @@
+{
+  "protocol": "GroupKFold(5) by RescuerID",
+  "seed": 42,
+  "configs": {
+    "base": {
+      "kappa_qw": 0.2445,
+      "macro_f1": 0.2683,
+      "acc": 0.3452,
+      "n_features": 18
+    },
+    "base+desc": {
+      "kappa_qw": 0.2469,
+      "macro_f1": 0.2731,
+      "acc": 0.3514,
+      "n_features": 20
+    },
+    "base+sent": {
+      "kappa_qw": 0.2622,
+      "macro_f1": 0.2728,
+      "acc": 0.3512,
+      "n_features": 24
+    },
+    "base+meta": {
+      "kappa_qw": 0.2712,
+      "macro_f1": 0.2752,
+      "acc": 0.356,
+      "n_features": 22
+    },
+    "base+meta_nolum": {
+      "kappa_qw": 0.2628,
+      "macro_f1": 0.2783,
+      "acc": 0.3534,
+      "n_features": 20
+    },
+    "base+sent+desc": {
+      "kappa_qw": 0.2638,
+      "macro_f1": 0.2714,
+      "acc": 0.3498,
+      "n_features": 26
+    },
+    "base+sent+desc+meta_nolum": {
+      "kappa_qw": 0.2675,
+      "macro_f1": 0.2786,
+      "acc": 0.3592,
+      "n_features": 28
+    },
+    "full": {
+      "kappa_qw": 0.2672,
+      "macro_f1": 0.2769,
+      "acc": 0.3593,
+      "n_features": 30
+    }
+  },
+  "best": "base+meta_nolum",
+  "best_cols": [
+    "type",
+    "age_log",
+    "breed1",
+    "gender",
+    "maturity",
+    "furlen",
+    "vaccinated",
+    "dewormed",
+    "sterilized",
+    "health",
+    "quantity",
+    "fee_log",
+    "has_fee",
+    "state",
+    "photoamt",
+    "videoamt",
+    "desc_len",
+    "name_exists",
+    "meta_label_div",
+    "meta_n_files"
+  ],
+  "features_cache_best": "D:\\kaggle\\PetFinder\\experiments\\exp006_feature_ablation\\features_cache_best.csv"
+}

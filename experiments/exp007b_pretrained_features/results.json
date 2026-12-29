@@ -1,0 +1,21 @@
+{
+  "n": 9912,
+  "feat": "effb0_imagenet_logits_1000",
+  "img": 224,
+  "protocol": "GroupKFold(5) by exp008 groups",
+  "ridge": {
+    "rmse": 18.65,
+    "mae": 13.858
+  },
+  "lgb": {
+    "rmse": 18.57,
+    "mae": 13.748
+  },
+  "references": {
+    "naive_mean": 20.591,
+    "finetuned_b0_pilot_best": 19.211,
+    "1st_place_single_svr_big_backbone": 17.56,
+    "1st_place_final_ensemble": 16.818
+  },
+  "best_head": "lgb"
+}

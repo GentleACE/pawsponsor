@@ -1,0 +1,31 @@
+{
+  "seed": 42,
+  "protocol": "GroupKFold(5) by RescuerID",
+  "n": 14993,
+  "best_scoring": "reg_speed",
+  "methods": {
+    "mc_espeed": {
+      "auc": 0.6554,
+      "spearman": 0.3228,
+      "p_at_50": 0.78,
+      "p_at_100": 0.77,
+      "p_at_500": 0.794
+    },
+    "reg_speed": {
+      "auc": 0.6567,
+      "spearman": 0.3233,
+      "p_at_50": 0.8,
+      "p_at_100": 0.81,
+      "p_at_500": 0.792
+    },
+    "bin_prob": {
+      "auc": 0.6495,
+      "spearman": 0.3042,
+      "p_at_50": 0.72,
+      "p_at_100": 0.77,
+      "p_at_500": 0.804
+    },
+    "mc_kappa_for_continuity": 0.2628,
+    "base_urgent_rate": 0.4973
+  }
+}

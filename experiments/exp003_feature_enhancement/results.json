@@ -1,0 +1,38 @@
+{
+  "n": 14993,
+  "n_rescuers": 5595,
+  "seed": 42,
+  "protocol": "GroupKFold(5) by RescuerID",
+  "A_base": {
+    "kappa_qw": 0.2445,
+    "macro_f1": 0.2683,
+    "acc": 0.3452
+  },
+  "B_enhanced": {
+    "kappa_qw": 0.2672,
+    "macro_f1": 0.2769,
+    "acc": 0.3593
+  },
+  "top_importance_B": {
+    "meta_lum_mean": 24633,
+    "desc_len": 23862,
+    "meta_lum_std": 18971,
+    "sent_score_std": 16012,
+    "sent_magnitude": 12760,
+    "age_log": 11693,
+    "meta_label_div": 10489,
+    "breed1": 8637,
+    "sent_min_score": 6720,
+    "sent_score": 6244,
+    "sent_n_sents": 5757,
+    "photoamt": 5475,
+    "state": 5305,
+    "sent_max_score": 4727,
+    "fee_log": 2700,
+    "quantity": 2681,
+    "gender": 2623,
+    "desc_len_log": 2561,
+    "furlen": 2513,
+    "dewormed": 2228
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "kappa_deploy": 0.2947,
+  "kappa_ref": 0.2628,
+  "delta": -0.0319,
+  "decision": "deploy 400/31",
+  "onnx_kb": 4523
+}

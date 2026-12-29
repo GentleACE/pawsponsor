@@ -1,0 +1,42 @@
+{
+  "n": 9912,
+  "seed": 42,
+  "flags": [
+    "Subject Focus",
+    "Eyes",
+    "Face",
+    "Near",
+    "Action",
+    "Accessory",
+    "Group",
+    "Collage",
+    "Human",
+    "Occlusion",
+    "Info",
+    "Blur"
+  ],
+  "ridge": {
+    "rmse": 20.591,
+    "mae": 15.421
+  },
+  "lgb": {
+    "rmse": 20.683,
+    "mae": 15.495
+  },
+  "best": "ridge",
+  "naive_mean_rmse": 20.591,
+  "top_importance": {
+    "Near": 1945,
+    "Occlusion": 1864,
+    "Group": 1633,
+    "Human": 1439,
+    "Eyes": 1305,
+    "Info": 1248,
+    "Face": 1167,
+    "Collage": 1073,
+    "Blur": 985,
+    "Accessory": 840,
+    "Subject Focus": 408,
+    "Action": 381
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "oof_fp16_both": {
+    "runs": [
+      {
+        "p_at_100": 0.86,
+        "auc": 0.6975,
+        "spearman": 0.4085
+      },
+      {
+        "p_at_100": 0.93,
+        "auc": 0.6971,
+        "spearman": 0.4061
+      },
+      {
+        "p_at_100": 0.94,
+        "auc": 0.6955,
+        "spearman": 0.405
+      },
+      {
+        "p_at_100": 0.91,
+        "auc": 0.7002,
+        "spearman": 0.4122
+      },
+      {
+        "p_at_100": 0.93,
+        "auc": 0.6961,
+        "spearman": 0.4064
+      }
+    ],
+    "mean": {
+      "p_at_100": 0.914,
+      "auc": 0.6973,
+      "spearman": 0.4076
+    },
+    "p100_std": 0.0287
+  },
+  "oof_gate": {
+    "ref_fp32_both": 0.908,
+    "drop": -0.006,
+    "pass": true
+  },
+  "deploy": {
+    "onnx_align_max_abs_diff": 2.245790856836294e-06,
+    "e2e_max_abs_diff": 0.029634519707855578,
+    "e2e_before": 0.22,
+    "pass": true,
+    "assets_kb": {
+      "m1_triage.onnx": 897.8,
+      "text_vocab.json": 599.5,
+      "text_proj.f16.bin": 2500.0,
+      "img_proj.f32.bin": 250.0,
+      "img_mean.f32.bin": 3.9,
+      "m1_feature_order.json": 0.3
+    }
+  }
+}

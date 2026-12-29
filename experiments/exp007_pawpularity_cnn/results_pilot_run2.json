@@ -1,0 +1,17 @@
+{
+  "mode": "pilot",
+  "epochs": 12,
+  "seed": 42,
+  "img": 224,
+  "lr": 0.0005,
+  "crop": "rrc",
+  "tag": "run2",
+  "model": "efficientnet_b0",
+  "n": 9912,
+  "pilot": {
+    "n_val": 1982,
+    "rmse": 19.211,
+    "pass_18_5": false,
+    "stretch_18_0": false
+  }
+}

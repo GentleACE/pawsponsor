@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PawSponsor — AI Sponsor Engine (Demo)</title>
+<style>
+  :root { --line: #e5e7eb; --ink: #111827; --mut: #6b7280; --blue: #4C78A8; --coral: #e76f51; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; margin: 0; background: #f8fafc; color: var(--ink); }
+  header { position: sticky; top: 0; background: #fff; border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; z-index: 5; }
+  header b { font-size: 16px; } #hud { font-size: 12px; color: var(--mut); }
+  main { max-width: 760px; margin: 0 auto; padding: 14px 16px 60px; }
+  .screen { display: none; } .screen.on { display: block; }
+  .note { font-size: 12px; color: var(--mut); line-height: 1.5; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 10px 0; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .grow { flex: 1; min-width: 0; }
+  img.pet { width: 110px; height: 110px; object-fit: cover; border-radius: 10px; background: #eee; }
+  .tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #eef2ff; color: #3730a3; white-space: nowrap; }
+  .tag.warn { background: #fef2f2; color: #b91c1c; }
+  .tag.boost { background: #fef3c7; color: #92400e; }
+  .tag.ok { background: #ecfdf5; color: #065f46; }
+  .toggle { font-size: 12px; display: inline-flex; align-items: center; gap: 5px; color: var(--mut); cursor: pointer; user-select: none; }
+  .share-card { background: linear-gradient(135deg, #fff7ed 0%, #eff6ff 100%); border: 1px solid #fed7aa; border-radius: 14px; padding: 16px; margin: 14px auto; max-width: 420px; text-align: left; }
+  .share-card img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; }
+  .bar { height: 8px; border-radius: 4px; background: var(--blue); transition: width .3s; }
+  .btn { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
+  .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .btn.pay { background: var(--coral); color: #fff; border-color: var(--coral); }
+  label.ctl { display: block; font-size: 13px; margin: 8px 0 2px; }
+  input[type=range] { width: 100%; }
+  select, input[type=file] { font-size: 13px; }
+  #modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; }
+  #modal.on { display: flex; }
+  #modal .box { background: #fff; border-radius: 14px; padding: 22px; width: 300px; text-align: center; }
+  .spin { width: 26px; height: 26px; border: 3px solid #dbeafe; border-top-color: var(--blue); border-radius: 50%; margin: 8px auto; animation: r 1s linear infinite; }
+  @keyframes r { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; display: none; }
+  @media (max-width: 560px) {
+    .card .row { flex-wrap: wrap; }
+    img.pet { width: 86px; height: 86px; }
+    header b { font-size: 14px; }
+    #hud { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div><b>PawSponsor · AI Sponsor Engine</b><div id="hud">initializing models…</div></div>
+  <label class="toggle"><input type="checkbox" id="dbg-toggle" onchange="toggleInspector()"> Judge / ML Inspector</label>
+</header>
+<main>
+
+<section id="s1" class="screen on">
+  <p class="note">Pets most at risk of a long shelter stay are prioritized first using our in-browser urgency model (M1). Photo appeal is scored live in your browser (M2) to spotlight overlooked pets that need a photo boost. Demo data: real profiles with real photos from the official adoption dataset (photo scores computed live). Payment is sandbox-simulated; no real charge.</p>
+  <div class="row" style="margin:8px 0">
+    <button class="btn" onclick="addRandom()">🎲 Add a random pet (test on fresh input)</button>
+    <span class="note" id="pool-info"></span>
+  </div>
+  <div id="list"></div>
+</section>
+
+<section id="s2" class="screen">
+  <button class="btn" onclick="back()">← Back to list</button>
+  <div class="card"><div class="row">
+    <img class="pet" id="d-img" alt="pet">
+    <div class="grow">
+      <h3 id="d-name" style="margin:0 0 4px"></h3>
+      <div id="d-meta" class="note"></div>
+      <div class="row" style="margin-top:8px">
+        <span class="tag" id="d-m2tag">M2 photo score running…</span>
+        <span class="tag" id="d-m1tag">M1 urgency</span>
+      </div>
+    </div>
+  </div></div>
+  <div class="card">
+    <b>Edit profile (fresh inputs for judges) → re-score &amp; re-rank live</b>
+    <label class="ctl">Age: <span id="v-age"></span> months</label>
+    <input type="range" id="e-age" min="1" max="140" value="12">
+    <label class="ctl">Description length: <span id="v-desc"></span> chars (auto = text length)</label>
+    <label class="ctl">Photo count: <span id="v-photo"></span></label>
+    <input type="range" id="e-photo" min="0" max="10" value="4">
+    <label class="ctl">Health</label>
+    <select id="e-health"><option value="1">Healthy</option><option value="2">Minor injury</option><option value="3">Serious injury</option></select>
+    <label class="ctl">Vaccination</label>
+    <select id="e-vacc"><option value="1">Vaccinated</option><option value="2">Not vaccinated</option><option value="3">Not sure</option></select>
+    <label class="ctl">Description text (TF-IDF&minus;SVD features recompute live):</label>
+    <textarea id="e-desctext" rows="4" style="width:100%;font-size:13px;font-family:inherit"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary" onclick="rescore()">Re-score with new profile &amp; back to list</button>
+      <button class="btn" onclick="document.getElementById('up').click()">Upload any photo → photo score</button>
+      <input type="file" id="up" accept="image/*" hidden>
+    </div>
+    <div class="row" style="margin-top:6px"><span class="note" id="up-out"></span></div>
+  </div>
+  <div class="card">
+    <b>Pick a sponsorship item (money → concrete use, sandbox payment)</b>
+    <div class="row" style="flex-wrap:wrap; margin-top:8px">
+      <button class="btn pay" onclick="pay(15, 'One week of food')">$15 One week of food</button>
+      <button class="btn pay" onclick="pay(30, 'One vaccine shot')">$30 One vaccine shot</button>
+      <button class="btn pay" onclick="pay(80, 'Spay/neuter surgery')">$80 Spay/neuter surgery</button>
+    </div>
+    <p class="note" style="margin-top:8px"><b>Where your money goes:</b> in production, the sponsorship charge is collected on behalf of the individual rescuer / shelter that listed the pet (payout to their registered account, item receipts reported back to the sponsor). In this demo, payment hooks are simulated — no real charge.</p>
+  </div>
+</section>
+
+<section id="s3" class="screen">
+  <div class="card" style="text-align:center">
+    <h2>Thank you for sponsoring! 🐾</h2>
+    <div id="s3-card" class="share-card"></div>
+    <div id="s3-body" class="note"></div>
+    <div class="row" style="justify-content:center; margin-top:12px">
+      <button class="btn primary" onclick="share()">Share this pet</button>
+      <button class="btn" onclick="show('s1')">Back to list</button>
+    </div>
+    <p class="note" style="margin-top:12px">Sharing = the growth loop. Bot guard demo: more than 5 payments within one minute are blocked.</p>
+  </div>
+</section>
+
+</main>
+<div id="modal"><div class="box"><b id="pm-title">Simulating payment</b><div class="spin"></div><div class="note">sandbox: no real charge</div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+<script>
+if (typeof ort === "undefined") {
+  document.addEventListener("DOMContentLoaded", () => showErr("onnxruntime-web failed to load from CDN — check network and reload."));
+}
+</script>
+<script>
+const S = { pets: [], pool: [], photo: {}, logits: {}, payTimes: [], featOrder: null, cur: null,
+            ridge: null, lastM2ms: 0, inspector: false,
+            perf: { m1ms: [], m2ms: [], init: {}, net: {} } };
+const $ = id => document.getElementById(id);
+const SPEED_NAMES = ["Adopted same day", "1-7 days", "8-30 days", "31-100 days", "Not adopted"];
+const HEALTH = {1: "Healthy", 2: "Minor injury", 3: "Serious injury"};
+
+function toast(t) { const e = $("toast"); e.textContent = t; e.style.display = "block"; setTimeout(() => e.style.display = "none", 1800); }
+function showErr(msg) {
+  let b = document.getElementById("errbar");
+  if (!b) { b = document.createElement("div"); b.id = "errbar"; document.body.prepend(b); }
+  b.style.cssText = "position:fixed;top:44px;left:0;right:0;background:#b91c1c;color:#fff;padding:6px 10px;font-size:12px;z-index:99";
+  b.textContent = msg;
+}
+window.addEventListener("error", e => showErr("JS error: " + (e.message || e.type)));
+window.addEventListener("unhandledrejection", e => showErr("Promise error: " + ((e.reason && e.reason.message) || e.reason)));
+function toggleInspector() {
+  S.inspector = $("dbg-toggle").checked;
+  renderList();
+  if (S.cur && $("s2").classList.contains("on")) {
+    $("d-meta").textContent = S.inspector
+      ? `profile ${S.cur.pet_id} · ground-truth adoption speed: ${SPEED_NAMES[S.cur.true_speed]}`
+      : `${S.cur.species} · ${S.cur.age_mo} months · ${HEALTH[S.cur.health]} · ${careNeedHint(S.cur)}`;
+  }
+}
+function urgencyBadge(score) {
+  if (score >= 2.7) return { label: "High Need · Long-Wait Risk", cls: "warn" };
+  if (score >= 2.1) return { label: "Moderate Need", cls: "" };
+  return { label: "Lower Wait Risk", cls: "ok" };
+}
+function careNeedHint(p) {
+  if (p.health > 1) return "Needs medical check ($30)";
+  if (p.vaccinated !== 1) return "Needs vaccine shot ($30)";
+  return "Needs weekly food ($15)";
+}
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.remove("on")); $(id).classList.add("on"); window.scrollTo(0, 0); }
+
+function createM2() {
+  return ort.InferenceSession.create("m2_feature_b0_384_fp16.onnx", { executionProviders: ["wasm"] });
+}
+
+// ---- fp16 -> fp32（标准位操作，SVD 投影矩阵解码） ----
+function f16to32(h) {
+  const s = (h & 0x8000) >> 15, e = (h & 0x7C00) >> 10, f = h & 0x03FF;
+  if (e === 0) return (s ? -1 : 1) * f * 5.960464477539063e-08;
+  if (e === 31) return f ? NaN : (s ? -Infinity : Infinity);
+  return (s ? -1 : 1) * Math.pow(2, e - 15) * (1 + f / 1024);
+}
+
+async function loadTextAssets() {
+  S.vocab = await (await fetch("text_vocab.json")).json();
+  const STOP = new Set(S.vocab.stop_words);
+  S.tokenize = t => (t.toLowerCase().match(/\b\w\w+\b/g) || []).filter(x => !STOP.has(x));
+  const buf = await (await fetch("text_proj.f16.bin")).arrayBuffer();
+  const u16 = new Uint16Array(buf);
+  const out = new Float32Array(u16.length);
+  for (let i = 0; i < u16.length; i++) out[i] = f16to32(u16[i]);
+  S.textProj = out;  // (20000, 64) row-major: j*64 + c
+  const ib = await (await fetch("img_proj.f32.bin")).arrayBuffer();
+  S.imgProj = new Float32Array(ib);   // (64, 1000)
+  const mb = await (await fetch("img_mean.f32.bin")).arrayBuffer();
+  S.imgMean = new Float32Array(mb);   // (1000,)
+}
+
+// TF-IDF(20000, sklearn-compatible) -> SVD64。与 exp017 JS 模拟校验同路径（diff 6e-08）。
+function tfidfSVD(text) {
+  const z = new Float32Array(64);
+  if (!text || !S.vocab) return z;
+  const toks = S.tokenize(text);
+  const counts = new Map();
+  for (const t of toks) counts.set(t, (counts.get(t) || 0) + 1);
+  for (let i = 0; i < toks.length - 1; i++) {
+    const g = toks[i] + " " + toks[i + 1];
+    counts.set(g, (counts.get(g) || 0) + 1);
+  }
+  const idf = S.vocab.idf, vocab = S.vocab.vocab;
+  const v = new Float32Array(idf.length);
+  let n2 = 0;
+  for (const [k, c] of counts) {
+    const j = vocab[k];
+    if (j !== undefined) { v[j] = c * idf[j]; n2 += v[j] * v[j]; }
+  }
+  n2 = Math.sqrt(n2);
+  if (n2 > 0) for (let j = 0; j < v.length; j++) if (v[j]) v[j] /= n2;
+  for (let j = 0; j < v.length; j++) {
+    const w = v[j];
+    if (w === 0) continue;
+    const off = j * 64;
+    for (let c = 0; c < 64; c++) z[c] += w * S.textProj[off + c];
+  }
+  return z;
+}
+
+async function main() {
+  ort.env.wasm.proxy = true; ort.env.wasm.numThreads = 1;
+  ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+  const t0 = performance.now();
+  const data = await (await fetch("demo_data.json")).json();
+  S.pets = data.pets; S.pool = data.pool || []; S.featOrder = data.feature_order;
+  S.ridge = await (await fetch("m2_ridge_head.json")).json();
+  const t1 = performance.now();
+  S.sM1 = await ort.InferenceSession.create("m1_triage.onnx", { executionProviders: ["wasm"] });
+  await loadTextAssets();
+  const t2 = performance.now();
+  // M2（10.6MB）懒加载：不阻塞首屏，后台就绪后照片分徽章自动亮起
+  S.m2Ready = createM2().then(s => { S.sM2f = s; return s; });
+  scoreAll();
+  renderList();
+  S.perf.init = { dataMs: +(t1 - t0).toFixed(0), m1SessionMs: +(t2 - t1).toFixed(0),
+                  totalInitMs: +(t2 - t0).toFixed(0) };
+  for (const e of performance.getEntriesByType("resource")) {
+    if (/\.(onnx|json|bin)$/.test(e.name) || /ort\.min\.js|ort-wasm/.test(e.name)) {
+      S.perf.net[e.name.split("/").pop().split("?")[0] || e.name] =
+        { ms: +(e.duration).toFixed(0), kb: +(e.transferSize / 1024).toFixed(0), cached: e.transferSize === 0 };
+    }
+  }
+  $("hud").textContent = `M1 urgency ready ${((t2-t0)/1000).toFixed(1)}s (first paint model: 0.9MB) — photo scorer loading in background…`;
+  window.__perf();
+  S.m2Ready.then(() => { preloadPhotos(); initRefBanner(); }).catch(e => showErr("photo model failed: " + e.message));
+}
+
+window.__perf = function () {
+  const arr = a => a.length ? { n: a.length, mean: +(a.reduce((s, x) => s + x, 0) / a.length).toFixed(1),
+                                min: +Math.min(...a).toFixed(1), max: +Math.max(...a).toFixed(1) } : null;
+  const out = { init: S.perf.init, net: S.perf.net,
+                m1_inference_ms: arr(S.perf.m1ms), m2_per_photo_ms: arr(S.perf.m2ms),
+                ua: navigator.userAgent, hw: navigator.hardwareConcurrency + " threads" };
+  console.log("[perf]", JSON.stringify(out, null, 2));
+  return out;
+};
+
+// 154 维组装：[tabular24 | text_svd64 | photo_pred, has_img | img_pca64]
+// 顺序与 exp017 Xfull 严格一致。photo 特征来自 M2 logits 缓存（懒加载就绪后渐进增强排序）。
+function vec(pet, edit) {
+  const out = new Float32Array(154);
+  const base = pet.m1.slice();
+  const i = k => S.featOrder.indexOf(k);
+  const text = (edit && edit.descText !== undefined) ? edit.descText : (pet.desc || "");
+  base[i("desc_len")] = text.length;
+  if (edit) {
+    base[i("age_log")] = Math.log1p(edit.age);
+    base[i("photoamt")] = edit.photo;
+    base[i("health")] = edit.health;
+    base[i("vaccinated")] = edit.vacc;
+  }
+  out.set(base, 0);
+  out.set(tfidfSVD(text), 24);
+  const lg = S.logits[pet.id];
+  if (lg) {
+    let s = S.ridge.intercept;
+    for (let k = 0; k < 1000; k++) s += S.ridge.coef[k] * lg[k];
+    out[88] = Math.max(1, Math.min(100, s));
+    out[89] = 1;
+    for (let c = 0; c < 64; c++) {
+      const row = c * 1000;
+      let acc = 0;
+      for (let k = 0; k < 1000; k++) acc += S.imgProj[row + k] * (lg[k] - S.imgMean[k]);
+      out[90 + c] = acc;
+    }
+  }
+  return out;
+}
+
+async function photoPipeline(p) {
+  const r = await photoScoreFromSrc(p.img);
+  S.logits[p.id] = r.logits;
+  S.photo[p.id] = r.score;
+  return r;
+}
+
+async function runM1(v) {
+  const t = performance.now();
+  const out = await S.sM1.run({ float_input: new ort.Tensor("float32", Float32Array.from(v), [1, v.length]) });
+  const ms = performance.now() - t;
+  S.perf.m1ms.push(ms);
+  const o = out[S.sM1.outputNames[0]];
+  let es;
+  if (o.dims.length === 2 && o.dims[1] === 1) es = o.data[0];
+  else {
+    const probs = Array.from(o.data);
+    es = probs.reduce((s, p, k) => s + p * k, 0);
+  }
+  return { es, ms };
+}
+
+function scoreAll() {
+  for (const p of S.pets) runM1(vec(p))
+    .then(r => { p.espeed = r.es; p.m1ms = r.ms; renderList(); })
+    .catch(e => showErr("M1 scoring failed: " + e.message));
+}
+
+function addRandom() {
+  if (!S.pool || !S.pool.length) { toast("pool empty"); return; }
+  const i = Math.floor(Math.random() * S.pool.length);
+  const p = S.pool.splice(i, 1)[0];
+  S.pets.push(p);
+  $("pool-info").textContent = `${S.pool.length} more in pool`;
+  runM1(vec(p)).then(r => { p.espeed = r.es; renderList(); });
+  photoPipeline(p).then(() => runM1(vec(p)).then(r => { p.espeed = r.es; renderList(); }))
+    .catch(e => showErr("photo failed: " + e.message));
+  toast(`${p.name} added — scoring…`);
+}
+
+function renderList() {
+  const ready = S.pets.filter(p => p.espeed !== undefined);
+  if (!ready.length) { $("list").innerHTML = "<p class='note'>M1 scoring…</p>"; return; }
+  ready.sort((a, b) => b.espeed - a.espeed);
+  const max = ready[0].espeed, min = ready[ready.length - 1].espeed;
+  $("list").innerHTML = ready.map((p, i) => {
+    const w = Math.max(6, 100 * (p.espeed - min) / Math.max(max - min, 1e-9));
+    const ub = urgencyBadge(p.espeed);
+    const sc = S.photo[p.id];
+    const ph = sc !== undefined ? `<span class="tag">Photo ${sc.toFixed(0)}/100</span>` : "<span class='tag'>Photo…</span>";
+    const boost = (sc !== undefined && p.espeed >= 2.6 && sc < 35) ? `<span class="tag boost">📷 Needs Photo Boost</span>` : "";
+    const metaLine = S.inspector
+      ? `ground truth: ${SPEED_NAMES[p.true_speed]} · health: ${HEALTH[p.health]} · urgency ${p.espeed.toFixed(3)}`
+      : `${p.species} · ${p.age_mo}mo · ${HEALTH[p.health]} · ${careNeedHint(p)}`;
+    return `<div class="card"><div class="row">
+      <img class="pet" src="${p.img}" onclick="openDetail(${p.id})" style="cursor:pointer">
+      <div class="grow">
+        <div class="row" style="flex-wrap:wrap"><b>${i + 1}. ${p.name}</b><span class="tag ${ub.cls}">${ub.label}</span>${ph}${boost}</div>
+        <div class="note">${metaLine}</div>
+        <div class="bar" style="width:${w}%"></div>
+      </div>
+      <button class="btn primary" onclick="openDetail(${p.id})">Sponsor</button>
+    </div></div>`;
+  }).join("");
+}
+
+function imgToTensor(imgEl) {
+  const size = 384;
+  const c = document.createElement("canvas"); c.width = size; c.height = size;
+  const g = c.getContext("2d"); g.drawImage(imgEl, 0, 0, size, size);
+  const d = g.getImageData(0, 0, size, size).data;
+  const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225];
+  const n = size * size;
+  const px = new Float32Array(3 * n);
+  const pxFlip = new Float32Array(3 * n);
+  for (let i = 0; i < n; i++) {
+    const r = d[i * 4] / 255, gg = d[i * 4 + 1] / 255, b = d[i * 4 + 2] / 255;
+    const y = (i / size) | 0, x = i % size;
+    px[i] = (r - MEAN[0]) / STD[0];
+    px[n + i] = (gg - MEAN[1]) / STD[1];
+    px[2 * n + i] = (b - MEAN[2]) / STD[2];
+    const j = y * size + (size - 1 - x);
+    pxFlip[j] = px[i];
+    pxFlip[n + j] = px[n + i];
+    pxFlip[2 * n + j] = px[2 * n + i];
+  }
+  return { px, pxFlip, n };
+}
+
+async function photoScore(imgEl) {
+  const t = performance.now();
+  await S.m2Ready;
+  const { px, pxFlip, n } = imgToTensor(imgEl);
+  const f1 = (await S.sM2f.run({ input: new ort.Tensor("float32", px, [1, 3, 384, 384]) })).logits;
+  const f2 = (await S.sM2f.run({ input: new ort.Tensor("float32", pxFlip, [1, 3, 384, 384]) })).logits;
+  const R = S.ridge;
+  const logits = new Float32Array(1000);
+  let s1 = R.intercept, s2 = R.intercept;
+  for (let i = 0; i < n_feat; i++) {
+    logits[i] = (f1.data[i] + f2.data[i]) / 2;
+    s1 += R.coef[i] * f1.data[i]; s2 += R.coef[i] * f2.data[i];
+  }
+  const score = Math.max(1, Math.min(100, (s1 + s2) / 2));
+  return { score, logits, ms: performance.now() - t };
+}
+const n_feat = 1000;
+
+function photoScoreFromSrc(src) {
+  return new Promise((res, rej) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => photoScore(im).then(res).catch(rej); im.onerror = rej; im.src = src; });
+}
+
+async function preloadPhotos() {
+  for (const p of S.pets) {
+    try {
+      const r = await photoPipeline(p);
+      S.lastM2ms = r.ms; S.perf.m2ms.push(r.ms);
+      // 照片特征到位后重打 M1（两阶段排序：内容即时排序 -> 照片信号增强）
+      runM1(vec(p)).then(rr => { p.espeed = rr.es; renderList(); });
+    } catch (e) { showErr("photo score failed: " + e.message); }
+    await new Promise(r => setTimeout(r, 40));
+  }
+  $("hud").textContent = $("hud").textContent.replace(" — photo scorer loading in background…",
+    ` · photo scores done (~${(S.lastM2ms || 0).toFixed(0)}ms/img incl. hflip TTA)`);
+  window.__perf();
+}
+
+function openDetail(id) {
+  const p = S.pets.find(x => x.id === id); S.cur = p;
+  $("d-img").src = p.img; $("d-name").textContent = `${p.name} (${p.species})`;
+  $("d-meta").textContent = S.inspector
+    ? `profile ${p.pet_id} · ground-truth adoption speed: ${SPEED_NAMES[p.true_speed]}`
+    : `${p.species} · ${p.age_mo} months · ${HEALTH[p.health]} · ${careNeedHint(p)}`;
+  $("e-age").value = p.age_mo; $("v-age").textContent = p.age_mo;
+  $("e-desctext").value = p.desc || "";
+  $("v-desc").textContent = (p.desc || "").length;
+  $("e-photo").value = p.photoamt; $("v-photo").textContent = p.photoamt;
+  $("e-health").value = p.health; $("e-vacc").value = p.vaccinated;
+  show("s2");
+  photoPipeline(p).then(r => {
+    $("d-m2tag").textContent = `M2 photo score ${r.score.toFixed(1)} (${r.ms.toFixed(0)}ms, in-browser)`;
+    return runM1(vec(p));
+  }).then(r => { p.espeed = r.es; $("d-m1tag").textContent = `M1 urgency ${r.es.toFixed(3)} (${r.ms.toFixed(0)}ms)`; })
+    .catch(e => $("d-m2tag").textContent = "M2 failed: " + e.message);
+  runM1(vec(p)).then(r => { $("d-m1tag").textContent = `M1 urgency ${r.es.toFixed(3)} (${r.ms.toFixed(0)}ms)`; });
+}
+function back() { renderList(); show("s1"); }
+
+function edits() {
+  return { age: +$("e-age").value, descText: $("e-desctext").value, photo: +$("e-photo").value,
+           health: +$("e-health").value, vacc: +$("e-vacc").value };
+}
+$("e-age").oninput = e => $("v-age").textContent = e.target.value;
+$("e-photo").oninput = e => $("v-photo").textContent = e.target.value;
+$("e-desctext").oninput = e => $("v-desc").textContent = e.target.value.length;
+$("e-desctext").oninput = e => $("v-desc").textContent = e.target.value.length;
+
+async function rescore() {
+  const e = edits(); const p = S.cur;
+  p.age_mo = e.age; p.health = e.health; p.vaccinated = e.vacc; p.photoamt = e.photo;
+  p.desc = e.descText;
+  p.m1 = vec(p, e).slice(0, 24);  // 回写 tabular 段（滑块与文本长度）
+  const r = await runM1(vec(p, e));
+  p.espeed = r.es;
+  $("d-m1tag").textContent = `M1 urgency ${r.es.toFixed(3)} (${r.ms.toFixed(0)}ms, edited)`;
+  back();
+}
+
+$("up").onchange = ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f);
+  photoScoreFromSrc(url).then(r => {
+    if (S.cur) {
+      S.logits[S.cur.id] = r.logits;   // 新图 -> 新照片特征 -> 重打紧迫度
+      S.photo[S.cur.id] = r.score;     // 徽章/列表同步刷新
+      $("d-m2tag").textContent = `M2 photo score ${r.score.toFixed(1)} (${r.ms.toFixed(0)}ms, your photo)`;
+      renderList();
+      runM1(vec(S.cur)).then(rr => {
+        S.cur.espeed = rr.es;
+        $("d-m1tag").textContent = `M1 urgency ${rr.es.toFixed(3)} (${rr.ms.toFixed(0)}ms, photo updated)`;
+        renderList();
+      });
+    }
+    $("up-out").textContent = `Your photo → M2 photo score ${r.score.toFixed(1)} (${r.ms.toFixed(0)}ms)`;
+  })
+    .catch(e => $("up-out").textContent = "failed: " + e.message);
+};
+
+async function pay(amount, item) {
+  const now = Date.now();
+  S.payTimes = S.payTimes.filter(t => now - t < 60000);
+  if (S.payTimes.length >= 5) { toast("bot-guard demo: too many payments within a minute — blocked"); return; }
+  S.payTimes.push(now);
+  $("pm-title").textContent = `Simulating $${amount} payment (${item})`;
+  $("modal").classList.add("on");
+  await new Promise(r => setTimeout(r, 900));
+  $("modal").classList.remove("on");
+  const p = S.cur;
+  const ub = urgencyBadge(p.espeed || 0);
+  $("s3-card").innerHTML = `<div class="row">
+    <img src="${p.img}" alt="${p.name}">
+    <div class="grow">
+      <div><b>I sponsored ${p.name}'s ${item}!</b></div>
+      <div class="note">$${amount} · ${ub.label}</div>
+      <div class="note">Join me on PawSponsor to help overlooked shelter pets.</div>
+    </div>
+  </div>`;
+  $("s3-body").innerHTML = `You sponsored <b>${p.name}</b>'s "${item}" ($${amount}).<br>photo score ${S.photo[p.id] !== undefined ? S.photo[p.id].toFixed(1) : "running"} · urgency ${(p.espeed || 0).toFixed(3)}`;
+  show("s3");
+}
+
+async function share() {
+  const url = `${location.origin}${location.pathname}?ref=${S.cur ? S.cur.pet_id : ""}`;
+  if (navigator.share) { try { await navigator.share({ title: "PawSponsor", url }); return; } catch (e) {} }
+  try { await navigator.clipboard.writeText(url); toast("link copied — paste to share"); }
+  catch (e) { toast("copy failed — copy the URL manually"); }
+}
+
+// 分享回流：?ref=<pet_id> 新访客落地横幅（Community-engagement growth loop demo）
+function initRefBanner() {
+  const ref = new URLSearchParams(location.search).get("ref");
+  if (!ref) return;
+  const p = S.pets.find(x => x.pet_id === ref) || (S.pool || []).find(x => x.pet_id === ref);
+  if (!p) return;
+  const b = document.createElement("div");
+  b.className = "card";
+  b.style.cssText = "background:#fff7ed;border-color:#fdba74";
+  b.innerHTML = `<b>🐾 Your friend sponsored <span style="color:#c2410c">${p.name}</span>!</b>
+    <div class="note">They chose a sponsorship item for this pet. Every sponsored item is a real cost of care. Pick one below to join them.</div>`;
+  $("list").prepend(b);
+}
+
+main().catch(e => { $("hud").textContent = "init failed: " + e.message; showErr("init failed: " + e.message); });
+</script>
+</body>
+</html>

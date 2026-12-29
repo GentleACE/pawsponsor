@@ -1,0 +1,49 @@
+{
+  "m2_ridge": {
+    "oof_rmse": 18.291,
+    "alpha": 3000.0,
+    "coef_json_kb": 10.2
+  },
+  "reg_400_31": {
+    "p_at_100": 0.86,
+    "auc": 0.6747,
+    "spearman": 0.3619
+  },
+  "reg_600_63": {
+    "p_at_100": 0.81,
+    "auc": 0.6567,
+    "spearman": 0.3233
+  },
+  "cls_400_31": {
+    "kappa_qw": 0.2947
+  },
+  "cls_600_63": {
+    "kappa_qw": 0.2628
+  },
+  "m1_deploy": {
+    "type": "LGBMRegressor 400/31",
+    "onnx_kb": 896,
+    "features": [
+      "type",
+      "age_log",
+      "breed1",
+      "gender",
+      "maturity",
+      "furlen",
+      "vaccinated",
+      "dewormed",
+      "sterilized",
+      "health",
+      "quantity",
+      "fee_log",
+      "has_fee",
+      "state",
+      "photoamt",
+      "videoamt",
+      "desc_len",
+      "name_exists",
+      "meta_label_div",
+      "meta_n_files"
+    ]
+  }
+}

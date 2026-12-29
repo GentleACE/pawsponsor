@@ -1,0 +1,31 @@
+{
+  "protocol": {
+    "n_normal": 1000,
+    "n_bot": 30,
+    "bot_payments_each": 30,
+    "rules": {
+      "R1": ">5 pays in 60s",
+      "R2": "browses<3 and pays>=5",
+      "R3": "same fingerprint >20 pays/24h"
+    },
+    "pass_line": "recall>=0.9 and FPR<=0.01"
+  },
+  "confusion": {
+    "tp_bot_blocked": 30,
+    "fn_bot_missed": 0,
+    "fp_normal_blocked": 0,
+    "tn_normal_passed": 1000
+  },
+  "metrics": {
+    "bot_recall": 1.0,
+    "normal_fpr": 0.0,
+    "precision": 1.0,
+    "pass": true
+  },
+  "rule_hits": {
+    "R1": 30,
+    "R2": 30,
+    "R3": 30
+  },
+  "honest_boundary": "synthetic traffic; rule-based demo guard (community-engagement feature), not a production anti-fraud claim"
+}

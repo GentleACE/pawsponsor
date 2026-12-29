@@ -1,0 +1,49 @@
+{
+  "feature_set": {
+    "tabular": [
+      "type",
+      "age_log",
+      "breed1",
+      "gender",
+      "maturity",
+      "furlen",
+      "vaccinated",
+      "dewormed",
+      "sterilized",
+      "health",
+      "quantity",
+      "fee_log",
+      "has_fee",
+      "state",
+      "photoamt",
+      "videoamt",
+      "desc_len",
+      "name_exists",
+      "sent_score",
+      "sent_magnitude",
+      "sent_max_score",
+      "sent_min_score",
+      "sent_n_sents",
+      "sent_score_std"
+    ],
+    "text_svd": 64,
+    "photo_pred": 1,
+    "has_img": 1,
+    "img_pca": 64,
+    "total": 154
+  },
+  "onnx_align_max_abs_diff": 2.05820195287032e-06,
+  "js_sim_max_abs_diff": {
+    "text_svd": 5.960464477539063e-08,
+    "img_pca": 1.049041748046875e-05
+  },
+  "deploy_assets_kb": {
+    "m1_triage.onnx": 897.8,
+    "text_vocab.json": 596.7,
+    "text_proj.f16.bin": 2500.0,
+    "img_proj.f32.bin": 250.0,
+    "img_mean.f32.bin": 3.9
+  },
+  "deploy_total_mb": 4.15,
+  "pass": true
+}

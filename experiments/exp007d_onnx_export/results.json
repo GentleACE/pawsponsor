@@ -1,0 +1,14 @@
+{
+  "img": 384,
+  "opset": 17,
+  "sizes": {
+    "fp32_kb": 20649,
+    "fp16_kb": 10385,
+    "lgbm_head_kb": 7018
+  },
+  "max_logit_diff": {
+    "m2_feature_b0_384.onnx": 0.0,
+    "m2_feature_b0_384_fp16.onnx": 0.007
+  },
+  "lgbm_head_ref": "exp007c_pretrained_384tta (LGBM→ONNX 另导, 约 2MB)"
+}

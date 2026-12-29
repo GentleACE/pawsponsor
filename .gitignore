@@ -1,0 +1,12 @@
+# data & large caches (regenerable, see experiment notes)
+data/
+experiments/**/features_cache*.csv
+experiments/**/features_384tta.csv
+experiments/**/*.npy
+experiments/**/*.npz
+experiments/**/*.onnx
+*.zip
+deploy/
+__pycache__/
+.workbuddy/
+*.pyc

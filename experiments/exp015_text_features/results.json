@@ -1,0 +1,77 @@
+{
+  "base+sent": {
+    "runs": [
+      {
+        "p_at_100": 0.87,
+        "auc": 0.6756,
+        "spearman": 0.3607
+      },
+      {
+        "p_at_100": 0.85,
+        "auc": 0.6748,
+        "spearman": 0.3603
+      },
+      {
+        "p_at_100": 0.9,
+        "auc": 0.6734,
+        "spearman": 0.3559
+      },
+      {
+        "p_at_100": 0.84,
+        "auc": 0.6765,
+        "spearman": 0.3618
+      },
+      {
+        "p_at_100": 0.87,
+        "auc": 0.6764,
+        "spearman": 0.3635
+      }
+    ],
+    "mean": {
+      "p_at_100": 0.866,
+      "auc": 0.6753,
+      "spearman": 0.3604
+    },
+    "p100_std": 0.0206
+  },
+  "base+sent+svd64": {
+    "runs": [
+      {
+        "p_at_100": 0.88,
+        "auc": 0.6762,
+        "spearman": 0.3636
+      },
+      {
+        "p_at_100": 0.92,
+        "auc": 0.6732,
+        "spearman": 0.3569
+      },
+      {
+        "p_at_100": 0.89,
+        "auc": 0.6746,
+        "spearman": 0.3587
+      },
+      {
+        "p_at_100": 0.87,
+        "auc": 0.6731,
+        "spearman": 0.3561
+      },
+      {
+        "p_at_100": 0.89,
+        "auc": 0.6749,
+        "spearman": 0.3608
+      }
+    ],
+    "mean": {
+      "p_at_100": 0.89,
+      "auc": 0.6744,
+      "spearman": 0.3592
+    },
+    "p100_std": 0.0167
+  },
+  "decision": {
+    "rule": "adopt text features if 5-seed mean P@100 gain > 0.015",
+    "gain": 0.024,
+    "winner": "base+sent+svd64"
+  }
+}

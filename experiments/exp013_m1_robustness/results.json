@@ -1,0 +1,78 @@
+{
+  "onnx_align": {
+    "max_abs_diff": 2.0943692096153654e-06,
+    "n": 14993,
+    "pass": true,
+    "note": "部署 ONNX 与重训同配置 LGBMRegressor(400/31,seed=42) 全量对比"
+  },
+  "ridge_alpha_folds": {
+    "per_fold": [
+      3000.0,
+      3000.0,
+      3000.0,
+      3000.0,
+      3000.0
+    ],
+    "consistent": true,
+    "deploy_alpha": 3000.0
+  },
+  "reg_400_31": {
+    "runs": [
+      {
+        "seed": 1,
+        "p_at_100": 0.84,
+        "auc": 0.6757,
+        "spearman": 0.3618,
+        "sec": 2
+      },
+      {
+        "seed": 2,
+        "p_at_100": 0.8,
+        "auc": 0.6749,
+        "spearman": 0.3608,
+        "sec": 2
+      },
+      {
+        "seed": 3,
+        "p_at_100": 0.81,
+        "auc": 0.6741,
+        "spearman": 0.3597,
+        "sec": 2
+      }
+    ],
+    "p100_mean": 0.82,
+    "auc_mean": 0.6749,
+    "spearman_mean": 0.3608
+  },
+  "reg_600_63": {
+    "runs": [
+      {
+        "seed": 1,
+        "p_at_100": 0.79,
+        "auc": 0.6564,
+        "spearman": 0.3231,
+        "sec": 4
+      },
+      {
+        "seed": 2,
+        "p_at_100": 0.75,
+        "auc": 0.6557,
+        "spearman": 0.321,
+        "sec": 4
+      },
+      {
+        "seed": 3,
+        "p_at_100": 0.77,
+        "auc": 0.6573,
+        "spearman": 0.3233,
+        "sec": 4
+      }
+    ],
+    "p100_mean": 0.77,
+    "auc_mean": 0.6565,
+    "spearman_mean": 0.3225
+  },
+  "conclusion_seed_robustness": {
+    "p100_400_31_ge_600_63_all_seeds": true
+  }
+}

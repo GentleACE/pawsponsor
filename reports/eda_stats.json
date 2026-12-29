@@ -1,0 +1,163 @@
+{
+  "adoption": {
+    "shape": [
+      14993,
+      24
+    ],
+    "adoption_speed_counts": {
+      "0": 410,
+      "1": 3090,
+      "2": 4037,
+      "3": 3259,
+      "4": 4197
+    },
+    "adoption_speed_pct": {
+      "0": 2.7,
+      "1": 20.6,
+      "2": 26.9,
+      "3": 21.7,
+      "4": 28.0
+    },
+    "name_missing_pct": 8.4,
+    "desc_missing": 13,
+    "desc_len": {
+      "mean": 339.0,
+      "50%": 238.0,
+      "max": 6664.0
+    },
+    "n_rescuers": 5595,
+    "type_pct": {
+      "Dog": 0.542,
+      "Cat": 0.458
+    },
+    "age_months_mean": 10.5,
+    "quantity_pct": {
+      "1": 0.771,
+      "2": 0.095,
+      "3": 0.048,
+      "4": 0.035,
+      "5": 0.022
+    },
+    "fee_zero_pct": 84.5,
+    "photoamt_mean": 3.89,
+    "health_vs_speed_mean": {
+      "Vaccinated": {
+        "1": 2.67,
+        "2": 2.36,
+        "3": 2.63
+      },
+      "Dewormed": {
+        "1": 2.56,
+        "2": 2.39,
+        "3": 2.64
+      },
+      "Sterilized": {
+        "1": 2.9,
+        "2": 2.36,
+        "3": 2.72
+      },
+      "Health": {
+        "1": 2.51,
+        "2": 2.66,
+        "3": 3.03
+      }
+    },
+    "sentiment_json_count": 14442,
+    "sentiment_coverage_pct": 96.3,
+    "sentiment_samples": [
+      {
+        "pet": "0008c5398",
+        "score": 0.7,
+        "magnitude": 2.8
+      },
+      {
+        "pet": "000a290e4",
+        "score": 0.3,
+        "magnitude": 0.6
+      },
+      {
+        "pet": "000fb9572",
+        "score": 0.3,
+        "magnitude": 0.8
+      }
+    ],
+    "metadata_json_count": 58311,
+    "train_image_count": 58311,
+    "pets_with_photo_pct": 97.7
+  },
+  "pawpularity": {
+    "shape": [
+      9912,
+      14
+    ],
+    "flags": [
+      "Subject Focus",
+      "Eyes",
+      "Face",
+      "Near",
+      "Action",
+      "Accessory",
+      "Group",
+      "Collage",
+      "Human",
+      "Occlusion",
+      "Info",
+      "Blur"
+    ],
+    "score_mean": 38.0,
+    "score_std": 20.6,
+    "score_minmax": [
+      1,
+      100
+    ],
+    "flag_prevalence": {
+      "Subject Focus": 0.028,
+      "Eyes": 0.773,
+      "Face": 0.904,
+      "Near": 0.862,
+      "Action": 0.01,
+      "Accessory": 0.068,
+      "Group": 0.129,
+      "Collage": 0.05,
+      "Human": 0.166,
+      "Occlusion": 0.172,
+      "Info": 0.061,
+      "Blur": 0.07
+    },
+    "score_delta_flag1_vs_0": {
+      "Subject Focus": -1.24,
+      "Eyes": -0.33,
+      "Face": 0.56,
+      "Near": 0.06,
+      "Action": -0.28,
+      "Accessory": 1.09,
+      "Group": 1.01,
+      "Collage": 0.16,
+      "Human": 0.22,
+      "Occlusion": 0.11,
+      "Info": -0.41,
+      "Blur": -1.89
+    },
+    "flag_score_corr": {
+      "Subject Focus": -0.01,
+      "Eyes": -0.007,
+      "Face": 0.008,
+      "Near": 0.001,
+      "Action": -0.001,
+      "Accessory": 0.013,
+      "Group": 0.016,
+      "Collage": 0.002,
+      "Human": 0.004,
+      "Occlusion": 0.002,
+      "Info": -0.005,
+      "Blur": -0.024
+    },
+    "image_hw_sample100": {
+      "h_mean": 892.5,
+      "w_mean": 803.8,
+      "h_min": 217,
+      "h_max": 1280
+    },
+    "image_dir": "D:\\kaggle\\PetFinder\\data\\petfinder-pawpularity-score\\train"
+  }
+}

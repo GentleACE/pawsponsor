@@ -1,0 +1,17 @@
+{
+  "A_20000x64": {
+    "mean_p100": 0.89,
+    "std": 0.0167,
+    "deploy_size_est_mb": 4.88
+  },
+  "B_8000x32": {
+    "mean_p100": 0.876,
+    "std": 0.0242,
+    "deploy_size_est_mb": 0.98
+  },
+  "decision": {
+    "rule": "use B if loss <= 0.005",
+    "loss": 0.014,
+    "winner": "A_20000x64"
+  }
+}
