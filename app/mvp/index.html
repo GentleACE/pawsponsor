@@ -5,79 +5,97 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PawSponsor — AI Sponsor Engine (Demo)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#FFF7ED; --card:#fff; --line:#FFEDD5; --ink:#431407; --mut:#8B5E3C;
-          --brand:#EA580C; --brand2:#FB923C; --deep:#C2410C; --pay:#F43F5E;
-          --shadow: 0 2px 8px rgba(234,88,12,.06), 0 10px 26px rgba(234,88,12,.09); }
+  :root { --paper:#FFF9EF; --card:#fff; --line:#5B3A29; --ink:#3E2A1E; --mut:#8B6B4F;
+          --tang:#FFA94D; --tang2:#FFD8A8; --mint:#B2F2BB; --pink:#FFC9C9;
+          --hard: 3px 4px 0 rgba(91,58,41,.16); }
   * { box-sizing: border-box; }
-  body { font-family:'Nunito',-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; margin:0; color:var(--ink);
-         background: var(--bg); background-image: radial-gradient(#FFE9D6 1.6px, transparent 1.6px);
-         background-size: 30px 30px; }
-  header { position:sticky; top:0; background:rgba(255,251,245,.92); backdrop-filter:blur(8px);
-           border-bottom:1px solid var(--line); padding:10px 18px; display:flex; justify-content:space-between;
+  body { font-family:'Baloo 2',-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; margin:0; color:var(--ink);
+         background-color:var(--paper);
+         background-image:
+           repeating-linear-gradient(0deg, transparent 0 27px, rgba(255,169,77,.14) 27px 28px),
+           repeating-linear-gradient(90deg, transparent 0 27px, rgba(255,169,77,.14) 27px 28px); }
+  header { position:sticky; top:0; background:rgba(255,249,239,.94); backdrop-filter:blur(6px);
+           border-bottom:2px dashed rgba(91,58,41,.25); padding:10px 18px; display:flex; justify-content:space-between;
            align-items:center; z-index:5; }
-  .brand { display:flex; align-items:center; gap:10px; }
-  .brand .paw { width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg,var(--brand2),var(--brand));
-                display:flex; align-items:center; justify-content:center; font-size:20px;
-                box-shadow:0 4px 12px rgba(234,88,12,.3); }
-  .brand b { font-size:17px; font-weight:900; letter-spacing:.2px; }
-  .brand small { display:block; font-size:11px; color:var(--mut); font-weight:700; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .brand .paw { width:42px; height:42px; background:#FFD8A8; border:2px solid var(--line); border-radius:50% 45% 52% 48%;
+                display:flex; align-items:center; justify-content:center; font-size:21px;
+                transform:rotate(-6deg); box-shadow:var(--hard); }
+  .brand b { font-size:20px; font-weight:800; font-family:'Patrick Hand',cursive; letter-spacing:.5px; color:#5B3A29; }
+  .brand small { display:block; font-size:11.5px; color:var(--mut); font-weight:600; font-family:'Baloo 2'; }
   #hud { font-size:11px; color:var(--mut); }
-  main { max-width:780px; margin:0 auto; padding:16px 16px 70px; }
+  main { max-width:780px; margin:0 auto; padding:20px 16px 70px; }
   .screen { display:none; } .screen.on { display:block; }
-  .hero { background:linear-gradient(135deg,#FFF1E2 0%,#FFE4D0 55%,#FFDCC3 100%); border:1px solid #FFDFC2;
-          border-radius:22px; padding:22px 24px; margin:6px 0 14px; position:relative; overflow:hidden;
-          box-shadow:var(--shadow); }
-  .hero::after { content:"🐾"; position:absolute; right:-8px; bottom:-22px; font-size:88px; opacity:.12; transform:rotate(-18deg); }
-  .hero h1 { margin:0 0 6px; font-size:24px; font-weight:900; color:var(--deep); }
-  .hero p { margin:0; font-size:13.5px; color:var(--mut); line-height:1.6; max-width:560px; }
+  .hero { position:relative; background:#fff; border:2px solid var(--line); border-radius:6px 24px 10px 26px;
+          padding:22px 26px 20px; margin:14px 0 6px; transform:rotate(-.7deg);
+          box-shadow:var(--hard); }
+  .hero::before { content:""; position:absolute; top:-11px; left:50%; transform:translateX(-50%) rotate(-2deg);
+                  width:112px; height:26px; background:rgba(255,169,77,.5); border:1px dashed rgba(91,58,41,.25);
+                  border-radius:2px; }
+  .hero::after { content:"🐾"; position:absolute; right:6px; top:-16px; font-size:30px; transform:rotate(14deg); }
+  .hero h1 { margin:0 0 6px; font-family:'Patrick Hand',cursive; font-size:31px; font-weight:400; color:#5B3A29; line-height:1.1; }
+  .hero h1 em { font-style:normal; background:linear-gradient(transparent 62%, #FFD8A8 62%); padding:0 3px; }
+  .hero p { margin:0; font-size:14px; color:var(--mut); line-height:1.65; }
   .note { font-size:12px; color:var(--mut); line-height:1.55; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:14px; margin:12px 0;
-          box-shadow:var(--shadow); transition:transform .15s, box-shadow .15s; }
-  .card:hover { transform:translateY(-2px); box-shadow:0 6px 14px rgba(234,88,12,.10), 0 14px 34px rgba(234,88,12,.12); }
+  .card { background:var(--card); border:2px solid var(--line); border-radius:20px 14px 22px 16px; padding:14px;
+          margin:16px 0; box-shadow:var(--hard); transition:transform .15s; }
+  .card:nth-child(odd) { transform:rotate(-.45deg); }
+  .card:nth-child(even) { transform:rotate(.4deg); }
+  .card:hover { transform:rotate(0deg) translateY(-2px); }
   .row { display:flex; gap:10px; align-items:center; }
   .grow { flex:1; min-width:0; }
-  img.pet { width:112px; height:112px; object-fit:cover; border-radius:16px; background:#FFE4D0;
-            border:3px solid #fff; box-shadow:0 3px 10px rgba(67,20,7,.14); }
-  .tag { font-size:11px; padding:3px 10px; border-radius:999px; background:#FFF1E2; color:var(--deep);
-         white-space:nowrap; font-weight:800; }
-  .tag.warn { background:#FFF1F0; color:#BE123C; }
-  .tag.boost { background:#FEF3C7; color:#92400E; }
-  .tag.ok { background:#E8F8F0; color:#047857; }
+  img.pet { width:112px; height:112px; object-fit:cover; background:#FFE8CC;
+            border:4px solid #fff; outline:2px solid var(--line); border-radius:8px;
+            transform:rotate(-1.6deg); box-shadow:var(--hard); transition:transform .15s; }
+  .card:hover img.pet { transform:rotate(0deg) scale(1.03); }
+  .tag { font-size:11px; padding:3px 10px; border-radius:3px 10px 4px 12px; background:#fff; color:#5B3A29;
+         white-space:nowrap; font-weight:800; border:1.5px solid var(--line); transform:rotate(-1deg);
+         display:inline-block; }
+  .tag.warn { background:var(--pink); }
+  .tag.boost { background:#FFF3BF; }
+  .tag.ok { background:var(--mint); }
   .toggle { font-size:12px; display:inline-flex; align-items:center; gap:6px; color:var(--mut); cursor:pointer;
             user-select:none; font-weight:700; }
-  .share-card { background:linear-gradient(135deg,#FFF1E2 0%,#FFE4D0 100%); border:1px solid #FFDFC2;
-                border-radius:20px; padding:18px; margin:14px auto; max-width:440px; text-align:left;
-                box-shadow:var(--shadow); }
-  .share-card img { width:72px; height:72px; object-fit:cover; border-radius:14px; border:3px solid #fff; }
-  .bar { height:9px; border-radius:5px; background:linear-gradient(90deg,var(--brand2),var(--brand));
-         transition:width .3s; box-shadow:0 1px 4px rgba(234,88,12,.25); }
-  .btn { border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:9px 18px; cursor:pointer;
-         font-size:14px; font-weight:800; font-family:inherit; color:var(--ink); transition:transform .12s, box-shadow .12s; }
-  .btn:hover { transform:translateY(-1px); }
-  .btn.primary { background:linear-gradient(135deg,var(--brand2),var(--brand)); color:#fff; border:none;
-                 box-shadow:0 4px 12px rgba(234,88,12,.32); }
-  .btn.pay { background:linear-gradient(135deg,#FB7185,var(--pay)); color:#fff; border:none;
-             box-shadow:0 4px 12px rgba(244,63,94,.32); }
-  label.ctl { display:block; font-size:13px; margin:9px 0 3px; font-weight:800; color:#7C2D12; }
-  input[type=range] { width:100%; accent-color:var(--brand); }
-  select, textarea, input[type=file] { font-size:13px; font-family:inherit; border-radius:10px; border:1.5px solid var(--line); padding:6px; }
-  textarea { width:100%; background:#FFFBF5; }
-  #modal { position:fixed; inset:0; background:rgba(67,20,7,.45); display:none; align-items:center; justify-content:center; z-index:50; }
+  .share-card { background:#fff; border:2px solid var(--line); border-radius:6px 22px 12px 24px;
+                padding:18px; margin:16px auto; max-width:440px; text-align:left; transform:rotate(-.6deg);
+                box-shadow:var(--hard); position:relative; }
+  .share-card::before { content:""; position:absolute; top:-10px; left:30px; width:90px; height:24px;
+                        background:rgba(178,242,187,.55); border:1px dashed rgba(91,58,41,.25); transform:rotate(-3deg); }
+  .share-card img { width:76px; height:76px; object-fit:cover; border:4px solid #fff; outline:2px solid var(--line);
+                    border-radius:8px; transform:rotate(-2deg); }
+  .bar { height:12px; border-radius:3px 10px 3px 10px; border:1.5px solid var(--line);
+         background:repeating-linear-gradient(45deg, var(--tang) 0 9px, var(--tang2) 9px 18px);
+         transition:width .3s; }
+  .btn { border:2px solid var(--line); background:#fff; border-radius:14px 12px 16px 12px; padding:8px 16px;
+         cursor:pointer; font-size:14px; font-weight:800; font-family:'Baloo 2',sans-serif; color:var(--ink);
+         box-shadow:var(--hard); transition:transform .1s, box-shadow .1s; }
+  .btn:hover { transform:translate(-1px,-1px); box-shadow:4px 5px 0 rgba(91,58,41,.2); }
+  .btn:active { transform:translate(2px,3px); box-shadow:0 0 0 rgba(0,0,0,0); }
+  .btn.primary { background:var(--tang); }
+  .btn.pay { background:var(--pink); }
+  label.ctl { display:block; font-size:13px; margin:9px 0 3px; font-weight:800; color:#5B3A29; }
+  input[type=range] { width:100%; accent-color:var(--tang); }
+  select, textarea, input[type=file] { font-size:13px; font-family:'Baloo 2',sans-serif; border-radius:10px;
+                                       border:2px solid var(--line); padding:6px; background:#fff; }
+  textarea { width:100%; }
+  #modal { position:fixed; inset:0; background:rgba(62,42,30,.45); display:none; align-items:center; justify-content:center; z-index:50; }
   #modal.on { display:flex; }
-  #modal .box { background:#fff; border-radius:22px; padding:24px; width:310px; text-align:center; box-shadow:var(--shadow); }
-  .spin { width:28px; height:28px; border:3px solid #FFEDD5; border-top-color:var(--brand); border-radius:50%;
-          margin:8px auto; animation:r 1s linear infinite; }
+  #modal .box { background:#fff; border:2px solid var(--line); border-radius:6px 22px 10px 24px; padding:24px;
+                width:310px; text-align:center; box-shadow:var(--hard); transform:rotate(-.5deg); }
+  .spin { width:28px; height:28px; border:3px solid var(--tang2); border-top-color:var(--tang); border-radius:50%;
+          margin:8px auto; animation:r .9s linear infinite; }
   @keyframes r { to { transform:rotate(360deg); } }
-  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#431407; color:#FFF7ED;
-           padding:9px 18px; border-radius:999px; font-size:13px; font-weight:700; display:none; z-index:60; }
+  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%) rotate(-.5deg); background:#5B3A29;
+           color:#FFF9EF; padding:9px 18px; border-radius:12px 16px 12px 16px; font-size:13px; font-weight:700;
+           display:none; z-index:60; box-shadow:var(--hard); }
   @media (max-width:560px) {
     .card .row { flex-wrap:wrap; }
-    img.pet { width:92px; height:92px; }
-    .brand b { font-size:15px; }
+    img.pet { width:94px; height:94px; }
+    .brand b { font-size:17px; }
     #hud { font-size:10px; }
-    .hero h1 { font-size:20px; }
+    .hero h1 { font-size:24px; }
   }
 </style>
 </head>
@@ -85,7 +103,7 @@
 <header>
   <div class="brand">
     <span class="paw">🐾</span>
-    <div><b>PawSponsor</b><small>AI Sponsor Engine · every pet deserves a home</small></div>
+    <div><b>PawSponsor</b><small>little gifts, big tail wags 🐕</small></div>
     <div id="hud" style="margin-left:10px">initializing models…</div>
   </div>
   <label class="toggle"><input type="checkbox" id="dbg-toggle" onchange="toggleInspector()"> Judge / ML Inspector</label>
@@ -94,12 +112,12 @@
 
 <section id="s1" class="screen on">
   <div class="hero">
-    <h1>Help the pets who wait the longest 🐾</h1>
-    <p>Our in-browser AI puts pets at risk of a long shelter stay at the top, scores every photo live, and turns one tap into a concrete gift — a meal, a vaccine, a surgery. Real profiles, real photos, simulated payments.</p>
+    <h1>Pick a buddy who's been <em>waiting too long</em></h1>
+    <p>Every pal below is a real shelter animal, and our little AI thinks they need you the most. Tap one, gift a meal or a vaccine shot — it's all pretend money for now, but the warm feeling is real.</p>
   </div>
   <p class="note">Pets most at risk of a long shelter stay are prioritized first using our in-browser urgency model (M1). Photo appeal is scored live in your browser (M2) to spotlight overlooked pets that need a photo boost. Demo data: real profiles with real photos from the official adoption dataset (photo scores computed live). Payment is sandbox-simulated; no real charge.</p>
   <div class="row" style="margin:8px 0">
-    <button class="btn" onclick="addRandom()">🎲 Add a random pet (test on fresh input)</button>
+    <button class="btn" onclick="addRandom()">🎲 Surprise me!</button>
     <span class="note" id="pool-info"></span>
   </div>
   <div id="list"></div>
@@ -152,7 +170,7 @@
 <section id="s3" class="screen">
   <div class="card" style="text-align:center">
     <div style="font-size:44px; line-height:1">🎉🐾</div>
-    <h2 style="color:var(--deep)">Thank you for sponsoring!</h2>
+    <h2 style="color:#5B3A29">Thank you for sponsoring!</h2>
     <div id="s3-card" class="share-card"></div>
     <div id="s3-body" class="note"></div>
     <div class="row" style="justify-content:center; margin-top:12px">
@@ -398,7 +416,7 @@ function renderList() {
         <div class="note">${metaLine}</div>
         <div class="bar" style="width:${w}%"></div>
       </div>
-      <button class="btn primary" onclick="openDetail(${p.id})">Sponsor</button>
+      <button class="btn primary" onclick="openDetail(${p.id})">Sponsor me!</button>
     </div></div>`;
   }).join("");
 }
