@@ -128,6 +128,10 @@
     <p>Every pal below is a real shelter animal, and our little AI thinks they need you the most. Tap one, gift a meal or a vaccine shot — it's all pretend money for now, but the warm feeling is real.</p>
   </div>
   <p class="note">Pets most at risk of a long shelter stay are prioritized first using our in-browser urgency model (M1). Photo appeal is scored live in your browser (M2) to spotlight overlooked pets that need a photo boost. Demo data: real profiles with real photos from the official adoption dataset (photo scores computed live). Payment is sandbox-simulated; no real charge.</p>
+  <div class="row" style="margin:10px 0">
+    <button class="btn" id="ab-toggle" onclick="toggleAB()">🔍 Compare: typical browsing (no AI ranking)</button>
+    <span class="note" id="ab-hint">see what a donor faces without the urgency model</span>
+  </div>
   <div class="row" id="filters" style="margin:10px 0; flex-wrap:wrap">
     <button class="btn filt on" data-f="all" onclick="setFilter('all')">All</button>
     <button class="btn filt" data-f="dog" onclick="setFilter('dog')">🐕 Dogs</button>
@@ -225,7 +229,7 @@ if (typeof ort === "undefined") {
 </script>
 <script>
 const S = { pets: [], pool: [], photo: {}, logits: {}, payTimes: [], featOrder: null, cur: null,
-            ridge: null, lastM2ms: 0, inspector: false, filter: "all", refId: null,
+            ridge: null, lastM2ms: 0, inspector: false, filter: "all", refId: null, abMode: "m1",
             perf: { m1ms: [], m2ms: [], init: {}, net: {} } };
 const $ = id => document.getElementById(id);
 const SPEED_NAMES = ["Adopted same day", "1-7 days", "8-30 days", "31-100 days", "Not adopted"];
@@ -520,7 +524,37 @@ function addRandom() {
   toast(`${p.name} added — scoring…`);
 }
 
+// A/B 对比视图：无信号模式按数据集顺序展示、隐藏全部模型输出——Impact 的 3 秒可视化
+function toggleAB() {
+  S.abMode = S.abMode === "m1" ? "typical" : "m1";
+  $("ab-toggle").textContent = S.abMode === "typical"
+    ? "🔍 Back to PawSponsor AI ranking"
+    : "🔍 Compare: typical browsing (no AI ranking)";
+  $("ab-hint").textContent = S.abMode === "typical"
+    ? "this is what donors see on a feed without the urgency model"
+    : "see what a donor faces without the urgency model";
+  renderList();
+}
+
+function renderTypical() {
+  let ready = S.pets.filter(p => p.espeed !== undefined);
+  ready.sort((a, b) => a.id - b.id);   // 数据集顺序（无信号排序的代理）
+  const ri = S.refId ? ready.findIndex(p => p.pet_id === S.refId) : -1;
+  let pick = null;
+  if (ri > 0) { pick = ready.splice(ri, 1)[0]; ready.unshift(pick); }
+  const pickTag = ` <span class="tag ok">🐾 Friend's Pick</span>`;
+  $("list").innerHTML =
+    `<p class="note" style="margin:6px 2px"><b>Typical browsing view</b> — no urgency signal: a donor cannot tell who has been waiting longest. Switch back to see what the model changes.</p>` +
+    ready.map(p => `<div class="card${p === pick ? " pick" : ""}"><div class="row">
+      <img class="pet" src="${p.img}" onclick="openDetail(${p.id})" style="cursor:pointer">
+      <div class="grow"><b>${p.name}</b>${p === pick ? pickTag : ""}
+        <div class="note">${p.species} · ${p.age_mo}mo</div></div>
+      <button class="btn primary" onclick="openDetail(${p.id})">Sponsor me!</button>
+    </div></div>`).join("");
+}
+
 function renderList() {
+  if (S.abMode === "typical") { renderTypical(); return; }
   let ready = S.pets.filter(p => p.espeed !== undefined);
   if (S.filter === "dog") ready = ready.filter(p => p.species === "Dog");
   else if (S.filter === "cat") ready = ready.filter(p => p.species === "Cat");
