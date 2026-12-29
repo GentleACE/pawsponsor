@@ -1,0 +1,15 @@
+{
+  "id": "gentleace/pawsponsor-evidence-chain",
+  "title": "PawSponsor Evidence Chain: Honest Validation",
+  "code_file": "kaggle_notebook.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "competition_sources": [
+    "petfinder-ai-fur-good"
+  ],
+  "dataset_sources": [],
+  "kernel_sources": []
+}
