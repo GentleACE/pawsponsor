@@ -103,3 +103,16 @@
 | 排序精化叙事 | 两阶段 | 三阶段（对应实验口径） |
 
 方法论：经代理测量（workers.dev 国内直连不可达）；海外直连更快。浏览器端 `window.__perf()` 遥测保留，首次真实访问可采集精确数据。
+
+## 13. 双通道部署定稿（2026-12-29 深夜）
+
+新增 GitHub Pages 镜像（Actions 自动部署 `app/mvp`，commit 8a1d867）：**https://gentleace.github.io/pawsponsor/**
+
+| 通道 | URL | 角色 | 网络 |
+|---|---|---|---|
+| Cloudflare Workers（正式 demo） | rough-surf-7602.1614321813.workers.dev | 提交物官方链接；全球 CDN + immutable 缓存 | 海外直连快；国内需代理 |
+| GitHub Pages（镜像） | gentleace.github.io/pawsponsor | 自测/录视频/国内直连备援 | 国内通常直连可达 |
+
+两通道均为 push 自动部署（Workers Builds ~110s / Actions ~30s），内容同源（`app/mvp/`）。验证：Pages 端 wasm MIME `application/wasm` ✓（流式编译前提）、全部资产 200 ✓。
+
+附：审查者"代理 TLS 握手失败"的诊断经复测为 URL 笔误所致（161431813→1614321813），代理通道本身正常；workers.dev 国内直连 DNS 污染属实（writeup 局限节已披露）。
