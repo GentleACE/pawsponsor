@@ -96,6 +96,9 @@
             border-radius:4px 8px 4px 8px; padding:1px 7px; transform:rotate(-2deg); display:inline-block; }
   .mlrow { margin-top:4px; }
   .mlrow i { color:#A9A9A9; }
+  .btn.filt { padding:6px 13px; font-size:13px; }
+  .btn.filt.on { background:var(--tang2); }
+  .card.pick { border-color:#2F9E44; background:#F8FFF9; }
   #loadbar { position:fixed; top:0; left:0; right:0; height:5px; z-index:100; pointer-events:none; transition:opacity .4s; }
   #loadbar-fill { height:100%; width:0%; background:repeating-linear-gradient(45deg, var(--tang) 0 9px, var(--tang2) 9px 18px); transition:width .15s; }
   @media (max-width:560px) {
@@ -125,10 +128,17 @@
     <p>Every pal below is a real shelter animal, and our little AI thinks they need you the most. Tap one, gift a meal or a vaccine shot — it's all pretend money for now, but the warm feeling is real.</p>
   </div>
   <p class="note">Pets most at risk of a long shelter stay are prioritized first using our in-browser urgency model (M1). Photo appeal is scored live in your browser (M2) to spotlight overlooked pets that need a photo boost. Demo data: real profiles with real photos from the official adoption dataset (photo scores computed live). Payment is sandbox-simulated; no real charge.</p>
+  <div class="row" id="filters" style="margin:10px 0; flex-wrap:wrap">
+    <button class="btn filt on" data-f="all" onclick="setFilter('all')">All</button>
+    <button class="btn filt" data-f="dog" onclick="setFilter('dog')">🐕 Dogs</button>
+    <button class="btn filt" data-f="cat" onclick="setFilter('cat')">🐈 Cats</button>
+    <button class="btn filt" data-f="boost" onclick="setFilter('boost')">📷 Photo Boost</button>
+  </div>
   <div class="row" style="margin:8px 0">
     <button class="btn" onclick="addRandom()">🎲 Surprise me!</button>
     <span class="note" id="pool-info"></span>
   </div>
+  <div id="ref-slot"></div>
   <div id="list"></div>
 </section>
 
@@ -143,9 +153,31 @@
         <span class="tag" id="d-m2tag">M2 photo score running…</span>
         <span class="tag" id="d-m1tag">M1 urgency</span>
       </div>
+      <p id="d-story" class="note" style="margin:10px 0 0"></p>
+      <p id="d-need" class="note" style="margin:8px 0 0"><b>How to help right now:</b> <span id="d-need-txt"></span></p>
     </div>
   </div></div>
+  <div class="card" id="photo-tips" style="display:none">
+    <b>📷 Photo tips for this buddy's next shot</b>
+    <p class="note" style="margin:6px 0 0">General composition guidance (descriptive — the model scores photo appeal, it doesn't explain causes):</p>
+    <ul class="note" style="margin:6px 0 0 18px; line-height:1.8">
+      <li>Shoot at eye level — face and eyes clearly visible</li>
+      <li>Soft, even lighting — avoid dark or backlit shots</li>
+      <li>One pet per photo, clean uncluttered background</li>
+      <li>Hold steady — sharp focus, no motion blur</li>
+    </ul>
+  </div>
   <div class="card">
+    <b>Pick a sponsorship item (money → concrete use, sandbox payment)</b>
+    <div class="row" style="flex-wrap:wrap; margin-top:8px">
+      <button class="btn pay" onclick="pay(15, 'One week of food')">$15 One week of food</button>
+      <button class="btn pay" onclick="pay(30, 'One vaccine shot')">$30 One vaccine shot</button>
+      <button class="btn pay" onclick="pay(80, 'Spay/neuter surgery')">$80 Spay/neuter surgery</button>
+    </div>
+    <p class="note" style="margin-top:8px"><b>Where your money goes:</b> in production, the sponsorship charge is collected on behalf of the individual rescuer / shelter that listed the pet (payout to their registered account, item receipts reported back to the sponsor). In this demo, payment hooks are simulated — no real charge.</p>
+  </div>
+  <button class="btn" id="edit-toggle" onclick="toggleEdit()" style="margin-top:4px">🔧 Edit profile — test fresh inputs (judge corner)</button>
+  <div class="card" id="editbox" style="display:none">
     <b>Edit profile (fresh inputs for judges) → re-score &amp; re-rank live</b>
     <label class="ctl">Age: <span id="v-age"></span> months</label>
     <input type="range" id="e-age" min="1" max="140" value="12">
@@ -164,15 +196,6 @@
       <input type="file" id="up" accept="image/*" hidden>
     </div>
     <div class="row" style="margin-top:6px"><span class="note" id="up-out"></span></div>
-  </div>
-  <div class="card">
-    <b>Pick a sponsorship item (money → concrete use, sandbox payment)</b>
-    <div class="row" style="flex-wrap:wrap; margin-top:8px">
-      <button class="btn pay" onclick="pay(15, 'One week of food')">$15 One week of food</button>
-      <button class="btn pay" onclick="pay(30, 'One vaccine shot')">$30 One vaccine shot</button>
-      <button class="btn pay" onclick="pay(80, 'Spay/neuter surgery')">$80 Spay/neuter surgery</button>
-    </div>
-    <p class="note" style="margin-top:8px"><b>Where your money goes:</b> in production, the sponsorship charge is collected on behalf of the individual rescuer / shelter that listed the pet (payout to their registered account, item receipts reported back to the sponsor). In this demo, payment hooks are simulated — no real charge.</p>
   </div>
 </section>
 
@@ -202,7 +225,7 @@ if (typeof ort === "undefined") {
 </script>
 <script>
 const S = { pets: [], pool: [], photo: {}, logits: {}, payTimes: [], featOrder: null, cur: null,
-            ridge: null, lastM2ms: 0, inspector: false,
+            ridge: null, lastM2ms: 0, inspector: false, filter: "all", refId: null,
             perf: { m1ms: [], m2ms: [], init: {}, net: {} } };
 const $ = id => document.getElementById(id);
 const SPEED_NAMES = ["Adopted same day", "1-7 days", "8-30 days", "31-100 days", "Not adopted"];
@@ -226,6 +249,7 @@ function toggleInspector() {
     $("hud").textContent = S.hudBase;
   }
   renderList();
+  if (S.inspector && $("s2").classList.contains("on")) $("editbox").style.display = "block";
   if (S.cur && $("s2").classList.contains("on")) {
     $("d-meta").textContent = S.inspector
       ? `profile ${S.cur.pet_id} · ground-truth adoption speed: ${SPEED_NAMES[S.cur.true_speed]}`
@@ -368,6 +392,7 @@ async function main() {
     fetchProgress("demo_data.json"), fetchProgress("m2_ridge_head.json"), fetchProgress("m1_triage.onnx")]);
   const data = jsonBuf(demoBuf);
   S.pets = data.pets; S.pool = data.pool || []; S.featOrder = data.feature_order; S.stats = data.stats;
+  S.refId = new URLSearchParams(location.search).get("ref");
   S.ridge = jsonBuf(ridgeBuf);
   // 手机/低端设备识别：触屏 + 小屏 + 少核 —— 照片打分改为按需，M2 不预载省流量
   S.mobile = matchMedia("(pointer: coarse)").matches || innerWidth < 640 || (navigator.hardwareConcurrency || 8) <= 4;
@@ -375,6 +400,7 @@ async function main() {
   S.sM1 = await createSession(m1Buf);
   const t1 = performance.now();
   scoreAll(); renderList();
+  initRefBanner();
   S.perf.init = { firstPaintMs: +(t1 - t0).toFixed(0), mobile: S.mobile };
   $("loadbar").style.opacity = "0";
   $("hud").textContent = S.mobile
@@ -393,7 +419,6 @@ async function main() {
   ensureM2().then(async () => {
     await ensureImgProj();
     if (!S.mobile) preloadPhotos();
-    initRefBanner();
   }).catch(e => showErr("photo model failed: " + e.message));
 }
 
@@ -496,9 +521,17 @@ function addRandom() {
 }
 
 function renderList() {
-  const ready = S.pets.filter(p => p.espeed !== undefined);
-  if (!ready.length) { $("list").innerHTML = "<p class='note'>M1 scoring…</p>"; return; }
+  let ready = S.pets.filter(p => p.espeed !== undefined);
+  if (S.filter === "dog") ready = ready.filter(p => p.species === "Dog");
+  else if (S.filter === "cat") ready = ready.filter(p => p.species === "Cat");
+  else if (S.filter === "boost") ready = ready.filter(p => S.photo[p.id] !== undefined && p.espeed >= 2.6 && S.photo[p.id] < 35);
+  if (!ready.length) { $("list").innerHTML = "<p class='note'>No pets match this filter yet.</p>"; return; }
   ready.sort((a, b) => b.espeed - a.espeed);
+  // 分享回流：被分享的宠物置顶高亮（Friend's Pick），不被紧迫度排序淹没
+  const ri = S.refId ? ready.findIndex(p => p.pet_id === S.refId) : -1;
+  let pick = null;
+  if (ri > 0) { pick = ready.splice(ri, 1)[0]; ready.unshift(pick); }
+  const pickTag = ` <span class="tag ok">🐾 Friend's Pick</span>`;
   const max = ready[0].espeed, min = ready[ready.length - 1].espeed;
   $("list").innerHTML = ready.map((p, i) => {
     const w = Math.max(6, 100 * (p.espeed - min) / Math.max(max - min, 1e-9));
@@ -506,14 +539,14 @@ function renderList() {
     const sc = S.photo[p.id];
     const ph = sc !== undefined ? `<span class="tag">Photo ${sc.toFixed(0)}/100</span>` : (S.mobile ? "<span class='tag'>Photo — open to score</span>" : "<span class='tag'>Photo…</span>");
     const boost = (sc !== undefined && p.espeed >= 2.6 && sc < 35) ? `<span class="tag boost">📷 Needs Photo Boost</span>` : "";
-    const human = `<b>${i + 1}. ${p.name}</b><span class="tag ${ub.cls}">${ub.label}</span>${ph}${boost}
+    const human = `<b>${i + 1}. ${p.name}</b>${p === pick ? pickTag : ""}<span class="tag ${ub.cls}">${ub.label}</span>${ph}${boost}
         <div class="note">${p.species} · ${p.age_mo}mo · ${HEALTH[p.health]} · ${careNeedHint(p)}</div>
         <div class="bar" style="width:${w}%"></div>`;
-    const ml = `<b>${i + 1}. ${p.name}</b> <span class="mlflag">ML</span>
+    const ml = `<b>${i + 1}. ${p.name}</b> ${p === pick ? pickTag : ""}<span class="mlflag">ML</span>
         <div class="note mlrow">GT: <b>${SPEED_NAMES[p.true_speed]}</b> · urgency <b>${p.espeed.toFixed(3)}</b> · photo ${sc !== undefined ? sc.toFixed(1) : "…"}</div>
         <div class="note mlrow">top deviations: ${zTop(p).map(x => `${x.name} ${x.z >= 0 ? "+" : "−"}${Math.abs(x.z).toFixed(1)}σ`).join(" · ")} <i>(vs dataset mean — descriptive, not causal)</i></div>
         <div class="bar" style="width:${w}%"></div>`;
-    return `<div class="card${S.inspector ? " ml" : ""}"><div class="row">
+    return `<div class="card${S.inspector ? " ml" : ""}${p === pick ? " pick" : ""}"><div class="row">
       <img class="pet" src="${p.img}" onclick="openDetail(${p.id})" style="cursor:pointer">
       <div class="grow">${S.inspector ? ml : human}</div>
       <button class="btn primary" onclick="openDetail(${p.id})">Sponsor me!</button>
@@ -582,12 +615,30 @@ async function preloadPhotos() {
   window.__perf();
 }
 
+function setFilter(f) {
+  S.filter = f;
+  document.querySelectorAll("#filters .filt").forEach(b => b.classList.toggle("on", b.dataset.f === f));
+  renderList();
+}
+function toggleEdit() {
+  const eb = $("editbox");
+  const opening = eb.style.display === "none";
+  eb.style.display = opening ? "block" : "none";
+  $("edit-toggle").textContent = opening ? "🔧 Close editor" : "🔧 Edit profile — test fresh inputs (judge corner)";
+}
+
 function openDetail(id) {
   const p = S.pets.find(x => x.id === id); S.cur = p;
   $("d-img").src = p.img; $("d-name").textContent = `${p.name} (${p.species})`;
   $("d-meta").textContent = S.inspector
     ? `profile ${p.pet_id} · ground-truth adoption speed: ${SPEED_NAMES[p.true_speed]}`
     : `${p.species} · ${p.age_mo} months · ${HEALTH[p.health]} · ${careNeedHint(p)}`;
+  // 捐赠人视角：先看故事与具体需求，编辑面板折叠
+  $("d-story").textContent = p.desc || "";
+  $("d-story").style.display = p.desc ? "block" : "none";
+  $("d-need-txt").textContent = careNeedHint(p);
+  $("photo-tips").style.display = "none";
+  $("editbox").style.display = S.inspector ? "block" : "none";
   $("e-age").value = p.age_mo; $("v-age").textContent = p.age_mo;
   $("e-desctext").value = p.desc || "";
   $("v-desc").textContent = (p.desc || "").length;
@@ -596,6 +647,7 @@ function openDetail(id) {
   show("s2");
   photoPipeline(p).then(r => {
     $("d-m2tag").textContent = `M2 photo score ${r.score.toFixed(1)} (${r.ms.toFixed(0)}ms, in-browser)`;
+    $("photo-tips").style.display = r.score < 40 ? "block" : "none";
     return runM1(vec(p));
   }).then(r => { p.espeed = r.es; $("d-m1tag").textContent = `M1 urgency ${r.es.toFixed(3)} (${r.ms.toFixed(0)}ms)`; })
     .catch(e => $("d-m2tag").textContent = "M2 failed: " + e.message);
@@ -684,7 +736,7 @@ function initRefBanner() {
   b.style.cssText = "background:#fff7ed;border-color:#fdba74";
   b.innerHTML = `<b>🐾 Your friend sponsored <span style="color:#c2410c">${p.name}</span>!</b>
     <div class="note">They chose a sponsorship item for this pet. Every sponsored item is a real cost of care. Pick one below to join them.</div>`;
-  $("list").prepend(b);
+  $("ref-slot").appendChild(b);
 }
 
 main().catch(e => { $("hud").textContent = "init failed: " + e.message; showErr("init failed: " + e.message); });
