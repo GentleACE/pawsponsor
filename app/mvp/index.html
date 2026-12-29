@@ -349,7 +349,9 @@ function tfidfSVD(text) {
 
 async function main() {
   ort.env.wasm.proxy = true; ort.env.wasm.numThreads = 1;
-  ort.env.wasm.wasmPaths = "ort/";
+  // 绝对 URL：import() 模块指定符必须可解析（相对裸路径 "ort/..." 会被浏览器拒绝）；
+  // new URL 基于 location.href，自动兼容 Cloudflare 根路径与 GitHub Pages 子路径 /pawsponsor/
+  ort.env.wasm.wasmPaths = new URL("ort/", location.href).href;
   const t0 = performance.now();
   // 阶段一（首屏阻塞 ~1.0MB）：演示数据 + ridge 头 + M1 模型，并行拉取 + 实时进度条
   const [demoBuf, ridgeBuf, m1Buf] = await Promise.all([
