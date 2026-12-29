@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
-  "name": "pawsponsor",
+  "name": "rough-surf-7602",
   "account_id": "d4ddedc6bc0de8f836e7a2280f1c4174",
   "compatibility_date": "2026-12-29",
   "workers_dev": true,
