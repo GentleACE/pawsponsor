@@ -69,3 +69,19 @@
 ## 7. W7 预告（视频周，初筛唯一关卡）
 
 ≤3 分钟脚本框架已可起草：30s 痛点与方案 → 60s 三屏实测演示（M1 排序/M2 徽章/编辑重排）→ 40s ML 验证纪律（GroupKFold 泄漏修正、2 模型 OOF、误差分析）→ 30s 成本账（$0 推理、24× margin）→ 20s 可持续性。截图素材从线上 demo 采集。
+
+## 11. 线上部署实测（2026-12-29 晚，Git 自动部署闭环后）
+
+部署链路：GitHub push → Cloudflare Workers Builds 自动构建（`npx wrangler deploy`，根目录 wrangler.jsonc）→ 线上更新。首次构建实测 ~100 秒。
+
+正式 demo：**https://rough-surf-7602.1614321813.workers.dev/**
+
+| 项 | 结果 |
+|---|---|
+| 全部 9 类关键资产 | 200 ✓（M1 898KB / M2 fp16 10.6MB / 词典 600KB / SVD+PCA 投影 2.8MB / 演示数据 70KB / 图片 30KB/张） |
+| `_headers` 缓存策略 | 线上生效 ✓：模型/图片/投影 immutable 一年缓存，词典/头 must-revalidate，demo_data 24h |
+| 新版内容确认 | 手账贴纸主题 + ML Inspector 标记全部在线 ✓ |
+| 冷下载计时（方法论限制见下） | 首屏 M1 管线 ~4.6MB：并行加载实测各资产 0.8–2.0s；M2 10.6MB 懒加载后台 2.6s（~4MB/s 代理出口） |
+| 托管成本 | $0（静态资产免费层无限额度，构建分钟消耗 <1/次） |
+
+方法论披露：workers.dev 在中国大陆直连不可达，实测经本机代理出口（7897）执行；海外评委直连 Cloudflare 全球 CDN，时延预期更优。浏览器端精确冷加载遥测（Performance API，页面内置 `window.__perf()`）待首次真实访问采集，作为 writeup 附录补充。
