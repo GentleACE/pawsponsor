@@ -1,0 +1,103 @@
+{
+  "stage1_first_paint_blocking": {
+    "files": [
+      {
+        "file": "ort/ort.wasm.min.js",
+        "bytes": 49026,
+        "gzip_bytes": 15396
+      },
+      {
+        "file": "demo_data.json",
+        "bytes": 71689,
+        "gzip_bytes": 21919
+      },
+      {
+        "file": "m2_ridge_head.json",
+        "bytes": 10465,
+        "gzip_bytes": 3906
+      },
+      {
+        "file": "m1_triage.onnx",
+        "bytes": 919361,
+        "gzip_bytes": 168347
+      }
+    ],
+    "gzip_total": 209568,
+    "raw_total": 1050541,
+    "budget": {
+      "gzip": 1572864.0,
+      "raw": null
+    },
+    "pass": true
+  },
+  "stage2_text_photo_refine": {
+    "files": [
+      {
+        "file": "text_vocab.json",
+        "bytes": 613883,
+        "gzip_bytes": 183839
+      },
+      {
+        "file": "text_proj.f16.bin",
+        "bytes": 2560000,
+        "gzip_bytes": 2354999
+      },
+      {
+        "file": "img_proj.f32.bin",
+        "bytes": 256000,
+        "gzip_bytes": 238144
+      },
+      {
+        "file": "img_mean.f32.bin",
+        "bytes": 4000,
+        "gzip_bytes": 3751
+      }
+    ],
+    "gzip_total": 2780733,
+    "raw_total": 3433883,
+    "budget": {
+      "gzip": 3145728.0,
+      "raw": null
+    },
+    "pass": true
+  },
+  "ort_wasm_runtime": {
+    "files": [
+      {
+        "file": "ort/ort-wasm-simd-threaded.wasm",
+        "bytes": 11246032,
+        "gzip_bytes": 2957285
+      },
+      {
+        "file": "ort/ort-wasm-simd-threaded.mjs",
+        "bytes": 24618,
+        "gzip_bytes": 9962
+      }
+    ],
+    "gzip_total": 2967247,
+    "raw_total": 11270650,
+    "budget": {
+      "gzip": 3670016.0,
+      "raw": null
+    },
+    "pass": true
+  },
+  "stage3_m2_on_demand": {
+    "files": [
+      {
+        "file": "m2_feature_b0_384_fp16.onnx",
+        "bytes": 10634153,
+        "gzip_bytes": 9801835
+      }
+    ],
+    "gzip_total": 9801835,
+    "raw_total": 10634153,
+    "budget": {
+      "gzip": null,
+      "raw": 12582912.0
+    },
+    "pass": true
+  },
+  "_total_non_m2_gzip": 5957548,
+  "_pass": true
+}

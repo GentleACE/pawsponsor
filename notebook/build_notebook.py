@@ -22,7 +22,8 @@ This notebook **recomputes the entire evidence chain from raw data**, so every n
 3. **M2 photo appeal** — near-duplicate leakage probe (dHash/aHash, pre-registered ≥1% rule) → grouped split; pretrained EfficientNet-B0 logits + linear head (Pawpularity 1st-place recipe, Part-1)
 4. **M1 urgency ranking** — 154-dim feature synergy (tabular + text SVD + photo features), GroupKFold OOF, ablation
 5. **Error analysis** — P@K curves, subgroup exposure, calibration
-6. **Impact simulation** — donation funnel on real data: how much more do long-wait pets receive under urgency ranking?
+6. **Pipeline hygiene** — permutation null check (shuffled-target control must collapse to chance)
+7. **Impact simulation** — donation funnel on real data: how much more do long-wait pets receive under urgency ranking?
 7. **Honest limitations** — stated assumptions everywhere
 
 **Design constraints** (Budget Deployment prize): classical models + pretrained frozen backbones only, all inference runs client-side in the browser (~4 MB first paint), hosting $0. `FAST_DEV` smoke config supported via env var.
@@ -49,6 +50,10 @@ MD_M1 = """## 3 · M1 urgency ranking: 154-dim synergy + ablation
 
 Text (TF-IDF→SVD, fold-internal), photo (B0 logits → predicted appeal / has-image / fold-internal PCA-64) — each family added **fold-internally** to prevent leakage. Ablation at one seed; the repo carries 3-seed/5-seed robustness runs (exp013/016)."""
 
+MD_NULL = """## 3½ · Pipeline hygiene: permutation null check
+
+Train on a **shuffled target** (2 independent seeds, same 154-dim config), evaluate against the TRUE long-wait labels: a clean pipeline must collapse to chance (AUC≈0.5, P@100≈base rate). If metrics stay elevated, the pipeline carries hidden leakage and every number above is void. Control = the real-y ablation row above. *(A counterfactual photo-count uplift was also pre-registered and tested (repo exp021) — the conditional effect turned out non-monotone, so we make NO photo-count claim; see limitations.)*"""
+
 MD_ERR = """## 4 · Error analysis (what the ranking surfaces)
 
 P@K curve vs random feed; subgroup exposure in top-100 (all groups above random — no population is sacrificed); calibration deciles (monotone)."""
@@ -62,6 +67,7 @@ MD_LIMITS = """## 6 · Honest limitations
 - **Regression scoring, ranking-grade calibration**: per-class predictions compress toward the mean (2.3–2.9 on 0–4) — this model is a **ranker**, not an absolute predictor; all claims use rank metrics (P@K/AUC/Spearman)
 - **κ/pool-rate口径**: our GroupKFold κ is **not comparable** to literature numbers computed with random splits (they include leakage inflation)
 - **Funnel is synthetic**: published parameters, sensitivity-scanned; not a real A/B test — no causal claim
+- **No photo-count claim**: a pre-registered photoamt counterfactual (repo exp021) showed the model's conditional effect is **non-monotone** (a naive "1→4 photos" override makes 50% of pets *slower*) — photo count behaves as a confounded wait-time proxy, so the Photo Boost hint is based on M2 photo **quality**, never on count
 - **fp16 deploy variant**: browser runs an fp16-numerics retrain (repo exp018): OOF P@100 0.914 vs 0.908 fp32, end-to-end drift 0.03/4
 - **Demo pairing**: the live demo pairs real profiles with real photos (disclosed); payments are sandbox hooks
 - M2 flags are **descriptive** (correlation, not causal photo advice)"""
@@ -378,6 +384,39 @@ for name, kw in [("base (18)", dict(cols=BASE18)),
     print(f"{name:28s} P@100={mets['p_at_100']:.3f} AUC={mets['auc']:.4f} sp={mets['spearman']:.4f}", flush=True)
 FULL_OOF = ABLATION["+photo synergy (154) FULL"]'''
 
+C_NULL = r'''# ---------- pipeline hygiene: permutation null check ----------
+# Same config, SHUFFLED target -> evaluated against the TRUE labels. Chance level = clean.
+def null_run(perm_seed):
+    rng = np.random.default_rng(perm_seed)
+    y_perm = rng.permutation(y_h)
+    o = np.zeros(len(y_h))
+    for fi, (tr, va) in enumerate(gkf):
+        Xtr = np.hstack([X24_h.values[tr], fold_text[fi][0],
+                         np.stack([photo_pred[tr], has_img[tr]], 1), fold_pca[fi][0]])
+        Xva = np.hstack([X24_h.values[va], fold_text[fi][1],
+                         np.stack([photo_pred[va], has_img[va]], 1), fold_pca[fi][1]])
+        m = lgb.LGBMRegressor(n_estimators=N_TREES, learning_rate=0.05, num_leaves=31,
+                              feature_fraction=0.9, bagging_fraction=0.9, bagging_freq=1,
+                              min_child_samples=30, reg_alpha=0.1, reg_lambda=0.1,
+                              random_state=perm_seed * 10 + fi, verbose=-1)
+        m.fit(Xtr, y_perm[tr])
+        o[va] = m.predict(Xva)
+    idx = np.argsort(-o)[:100]
+    return {"p_at_100": round(float(lw_h[idx].mean()), 3),
+            "auc": round(float(roc_auc_score(lw_h.astype(int), o)), 4)}
+
+NULL_RUNS = []
+for s in (43, 44):
+    mets = null_run(s)
+    mets["pass"] = bool(0.45 <= mets["auc"] <= 0.55 and 0.40 <= mets["p_at_100"] <= 0.60)
+    NULL_RUNS.append(mets)
+    print(f"perm-null seed {s}: P@100={mets['p_at_100']} AUC={mets['auc']} -> "
+          f"{'PASS (chance level)' if mets['pass'] else 'FAIL — hidden leakage, investigate'}")
+NULL_PASS = all(r["pass"] for r in NULL_RUNS)
+print("permutation null:", "PASSED — pipeline carries no target leakage" if NULL_PASS else "FAILED",
+      "| control (true y) = ablation FULL row above")
+'''
+
 C_ERR = r'''# ---------- error analysis on the FULL 154-dim OOF ----------
 fig, ax = plt.subplots(figsize=(7, 4))
 Ks = np.arange(1, 301)
@@ -449,14 +488,16 @@ print(f"1. leakage (M1)          : random κ {LEAKAGE['random_kfold_kappa']} -> 
 print(f"2. M2 photo appeal       : naive {M2['naive_rmse']} -> ridge {M2['ridge_rmse']} / LGBM {M2['lgbm_rmse']} (target <=18.5)")
 print(f"   near-dup probe        : pairs={NEAR_PAIRS} groups={N_GROUPS} coverage={coverage:.2%} -> {'grouped' if DECISION_GROUPED else 'kfold'}")
 print(f"3. M1 ablation (OOF)     : " + " | ".join(f"{k.split(' ')[0]} P@100={v['p_at_100']}" for k, v in ABLATION.items()))
-print(f"4. impact (simulated)    : donations to long-wait pets ×{IMPACT['uplift']} (${IMPACT['usd_nosignal']} -> ${IMPACT['usd_m1']} / 1k visitors)")
+print(f"4. pipeline hygiene      : permutation null {'PASSED (chance level, 2 seeds)' if NULL_PASS else 'FAILED'}")
+print(f"5. impact (simulated)    : donations to long-wait pets ×{IMPACT['uplift']} (${IMPACT['usd_nosignal']} -> ${IMPACT['usd_m1']} / 1k visitors)")
 print("=" * 62)
 print("All claims recomputed from raw data in this notebook. Repo: https://github.com/GentleACE/pawsponsor")'''
 
 CELLS = [
     ("markdown", MD_TITLE), ("markdown", MD_DATA), ("code", C_SETUP),
     ("markdown", MD_LEAK), ("code", C_LEAK), ("markdown", MD_FEAT), ("code", C_SENT),
-    ("markdown", MD_M2), ("code", C_M2), ("markdown", MD_M1), ("code", C_M1FEAT), ("code", C_M1ABL),
+    ("markdown", MD_M2), ("code", C_M2),     ("markdown", MD_M1), ("code", C_M1FEAT), ("code", C_M1ABL),
+    ("markdown", MD_NULL), ("code", C_NULL),
     ("markdown", MD_ERR), ("code", C_ERR), ("markdown", MD_IMPACT), ("code", C_IMPACT),
     ("markdown", MD_LIMITS), ("markdown", MD_SUMMARY), ("code", C_SUMMARY),
 ]

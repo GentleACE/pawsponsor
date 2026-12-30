@@ -10,3 +10,4 @@ deploy/
 __pycache__/
 .workbuddy/
 *.pyc
+kaggle_run/rivals/

@@ -314,6 +314,40 @@ for name, kw in [("base (18)", dict(cols=BASE18)),
 FULL_OOF = ABLATION["+photo synergy (154) FULL"]
 
 # %% cell ----
+# ---------- pipeline hygiene: permutation null check ----------
+# Same config, SHUFFLED target -> evaluated against the TRUE labels. Chance level = clean.
+def null_run(perm_seed):
+    rng = np.random.default_rng(perm_seed)
+    y_perm = rng.permutation(y_h)
+    o = np.zeros(len(y_h))
+    for fi, (tr, va) in enumerate(gkf):
+        Xtr = np.hstack([X24_h.values[tr], fold_text[fi][0],
+                         np.stack([photo_pred[tr], has_img[tr]], 1), fold_pca[fi][0]])
+        Xva = np.hstack([X24_h.values[va], fold_text[fi][1],
+                         np.stack([photo_pred[va], has_img[va]], 1), fold_pca[fi][1]])
+        m = lgb.LGBMRegressor(n_estimators=N_TREES, learning_rate=0.05, num_leaves=31,
+                              feature_fraction=0.9, bagging_fraction=0.9, bagging_freq=1,
+                              min_child_samples=30, reg_alpha=0.1, reg_lambda=0.1,
+                              random_state=perm_seed * 10 + fi, verbose=-1)
+        m.fit(Xtr, y_perm[tr])
+        o[va] = m.predict(Xva)
+    idx = np.argsort(-o)[:100]
+    return {"p_at_100": round(float(lw_h[idx].mean()), 3),
+            "auc": round(float(roc_auc_score(lw_h.astype(int), o)), 4)}
+
+NULL_RUNS = []
+for s in (43, 44):
+    mets = null_run(s)
+    mets["pass"] = bool(0.45 <= mets["auc"] <= 0.55 and 0.40 <= mets["p_at_100"] <= 0.60)
+    NULL_RUNS.append(mets)
+    print(f"perm-null seed {s}: P@100={mets['p_at_100']} AUC={mets['auc']} -> "
+          f"{'PASS (chance level)' if mets['pass'] else 'FAIL — hidden leakage, investigate'}")
+NULL_PASS = all(r["pass"] for r in NULL_RUNS)
+print("permutation null:", "PASSED — pipeline carries no target leakage" if NULL_PASS else "FAILED",
+      "| control (true y) = ablation FULL row above")
+
+
+# %% cell ----
 # ---------- error analysis on the FULL 154-dim OOF ----------
 fig, ax = plt.subplots(figsize=(7, 4))
 Ks = np.arange(1, 301)
@@ -387,6 +421,7 @@ print(f"1. leakage (M1)          : random κ {LEAKAGE['random_kfold_kappa']} -> 
 print(f"2. M2 photo appeal       : naive {M2['naive_rmse']} -> ridge {M2['ridge_rmse']} / LGBM {M2['lgbm_rmse']} (target <=18.5)")
 print(f"   near-dup probe        : pairs={NEAR_PAIRS} groups={N_GROUPS} coverage={coverage:.2%} -> {'grouped' if DECISION_GROUPED else 'kfold'}")
 print(f"3. M1 ablation (OOF)     : " + " | ".join(f"{k.split(' ')[0]} P@100={v['p_at_100']}" for k, v in ABLATION.items()))
-print(f"4. impact (simulated)    : donations to long-wait pets ×{IMPACT['uplift']} (${IMPACT['usd_nosignal']} -> ${IMPACT['usd_m1']} / 1k visitors)")
+print(f"4. pipeline hygiene      : permutation null {'PASSED (chance level, 2 seeds)' if NULL_PASS else 'FAILED'}")
+print(f"5. impact (simulated)    : donations to long-wait pets ×{IMPACT['uplift']} (${IMPACT['usd_nosignal']} -> ${IMPACT['usd_m1']} / 1k visitors)")
 print("=" * 62)
 print("All claims recomputed from raw data in this notebook. Repo: https://github.com/GentleACE/pawsponsor")

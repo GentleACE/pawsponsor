@@ -1,6 +1,6 @@
 {
   "id": "gentleace/pawsponsor-evidence-chain",
-  "title": "PawSponsor Evidence Chain: Honest Validation",
+  "title": "PawSponsor Evidence Chain: Honest Validation and In-browser Deploy",
   "code_file": "kaggle_notebook.ipynb",
   "language": "python",
   "kernel_type": "notebook",

@@ -1,0 +1,67 @@
+{
+  "control_real_y_seed1": {
+    "p_at_100": 0.87,
+    "auc": 0.6987,
+    "spearman": 0.4101
+  },
+  "part_a_null": {
+    "runs": [
+      {
+        "perm_seed": 43,
+        "p_at_100": 0.55,
+        "auc": 0.5088,
+        "spearman": 0.0205,
+        "pass": true
+      },
+      {
+        "perm_seed": 44,
+        "p_at_100": 0.56,
+        "auc": 0.5125,
+        "spearman": 0.0152,
+        "pass": true
+      }
+    ],
+    "all_pass": true,
+    "criteria": "auc in [0.45,0.55] AND p_at_100 in [0.40,0.60] per seed (evaluated against TRUE y)"
+  },
+  "part_b_counterfactual": {
+    "photoamt_1to4_all": {
+      "mean_speed_a": 2.5081,
+      "mean_speed_b": 2.4768,
+      "delta_mean_speed": 0.0312,
+      "lw_share_a": 0.1964,
+      "lw_share_b": 0.1762,
+      "delta_lw_share_pp": -2.01,
+      "pct_faster": 0.3776,
+      "pct_changed": 0.8733,
+      "pct_slower": 0.4957
+    },
+    "photoamt_1to4_poor_photo_subset": {
+      "mean_speed_a": 2.6277,
+      "mean_speed_b": 2.4964,
+      "delta_mean_speed": 0.1314,
+      "lw_share_a": 0.2626,
+      "lw_share_b": 0.1853,
+      "delta_lw_share_pp": -7.73,
+      "pct_faster": 0.2649,
+      "pct_changed": 1.0,
+      "pct_slower": 0.7351
+    },
+    "photoamt_4to1_all": {
+      "mean_speed_a": 2.5081,
+      "mean_speed_b": 2.538,
+      "delta_mean_speed": -0.03,
+      "lw_share_a": 0.1964,
+      "lw_share_b": 0.2071,
+      "delta_lw_share_pp": 1.07,
+      "pct_faster": 0.5103,
+      "pct_changed": 0.7948,
+      "pct_slower": 0.2845
+    },
+    "monotone_check": {
+      "up_is_faster": true,
+      "dn_is_slower": true
+    },
+    "caveat": "observational counterfactual on model associations; NOT a causal intervention estimate"
+  }
+}
