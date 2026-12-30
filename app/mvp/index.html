@@ -253,7 +253,7 @@ function toggleInspector() {
     $("hud").textContent = S.hudBase;
   }
   renderList();
-  if (S.inspector && $("s2").classList.contains("on")) $("editbox").style.display = "block";
+  if (S.inspector && $("s2").classList.contains("on")) { $("editbox").style.display = "block"; syncEditLabel(); }
   if (S.cur && $("s2").classList.contains("on")) {
     $("d-meta").textContent = S.inspector
       ? `profile ${S.cur.pet_id} · ground-truth adoption speed: ${SPEED_NAMES[S.cur.true_speed]}`
@@ -419,11 +419,13 @@ async function main() {
       ? `urgency ranking live · text features on · photo: tap a pet to score`
       : `urgency ranking live · text features on — photo model loading…`;
   }).catch(e => showErr("text features failed: " + e.message));
-  // 阶段三：M2 照片模型（10.6MB）——桌面预载+照片渐次亮起；手机按需（首次打开宠物才下载），省流量免卡顿
-  ensureM2().then(async () => {
-    await ensureImgProj();
-    if (!S.mobile) preloadPhotos();
-  }).catch(e => showErr("photo model failed: " + e.message));
+  // 阶段三：M2 照片模型（10.6MB）——桌面预载+照片渐次亮起；手机真按需：不预载，首次打开宠物详情时 photoScore() 内的 ensureM2() 才触发下载
+  if (!S.mobile) {
+    ensureM2().then(async () => {
+      await ensureImgProj();
+      preloadPhotos();
+    }).catch(e => showErr("photo model failed: " + e.message));
+  }
 }
 
 function ensureM2() {
@@ -533,6 +535,8 @@ function toggleAB() {
   $("ab-hint").textContent = S.abMode === "typical"
     ? "this is what donors see on a feed without the urgency model"
     : "see what a donor faces without the urgency model";
+  // typical 模式走数据集顺序、不支持筛选——隐藏筛选栏避免"点了没反应"
+  $("filters").style.display = S.abMode === "typical" ? "none" : "flex";
   renderList();
 }
 
@@ -541,7 +545,7 @@ function renderTypical() {
   ready.sort((a, b) => a.id - b.id);   // 数据集顺序（无信号排序的代理）
   const ri = S.refId ? ready.findIndex(p => p.pet_id === S.refId) : -1;
   let pick = null;
-  if (ri > 0) { pick = ready.splice(ri, 1)[0]; ready.unshift(pick); }
+  if (ri >= 0) { pick = ready[ri]; if (ri > 0) { ready.splice(ri, 1); ready.unshift(pick); } }
   const pickTag = ` <span class="tag ok">🐾 Friend's Pick</span>`;
   $("list").innerHTML =
     `<p class="note" style="margin:6px 2px"><b>Typical browsing view</b> — no urgency signal: a donor cannot tell who has been waiting longest. Switch back to see what the model changes.</p>` +
@@ -564,7 +568,7 @@ function renderList() {
   // 分享回流：被分享的宠物置顶高亮（Friend's Pick），不被紧迫度排序淹没
   const ri = S.refId ? ready.findIndex(p => p.pet_id === S.refId) : -1;
   let pick = null;
-  if (ri > 0) { pick = ready.splice(ri, 1)[0]; ready.unshift(pick); }
+  if (ri >= 0) { pick = ready[ri]; if (ri > 0) { ready.splice(ri, 1); ready.unshift(pick); } }
   const pickTag = ` <span class="tag ok">🐾 Friend's Pick</span>`;
   const max = ready[0].espeed, min = ready[ready.length - 1].espeed;
   $("list").innerHTML = ready.map((p, i) => {
@@ -654,11 +658,14 @@ function setFilter(f) {
   document.querySelectorAll("#filters .filt").forEach(b => b.classList.toggle("on", b.dataset.f === f));
   renderList();
 }
+function syncEditLabel() {
+  $("edit-toggle").textContent = $("editbox").style.display === "none"
+    ? "🔧 Edit profile — test fresh inputs (judge corner)" : "🔧 Close editor";
+}
 function toggleEdit() {
   const eb = $("editbox");
-  const opening = eb.style.display === "none";
-  eb.style.display = opening ? "block" : "none";
-  $("edit-toggle").textContent = opening ? "🔧 Close editor" : "🔧 Edit profile — test fresh inputs (judge corner)";
+  eb.style.display = eb.style.display === "none" ? "block" : "none";
+  syncEditLabel();
 }
 
 function openDetail(id) {
@@ -673,6 +680,7 @@ function openDetail(id) {
   $("d-need-txt").textContent = careNeedHint(p);
   $("photo-tips").style.display = "none";
   $("editbox").style.display = S.inspector ? "block" : "none";
+  syncEditLabel();
   $("e-age").value = p.age_mo; $("v-age").textContent = p.age_mo;
   $("e-desctext").value = p.desc || "";
   $("v-desc").textContent = (p.desc || "").length;

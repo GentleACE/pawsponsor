@@ -1,0 +1,96 @@
+[{"stream_name":"stderr","time":8.778942329,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.778980988,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.778987354,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.778991777,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":9.407194143,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":9.40722374,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":9.40722846,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":9.407232088,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":11.867324819,"data":"FAST_DEV = False\n"}
+,{"stream_name":"stdout","time":612.240180704,"data":"adoption: /kaggle/input/competitions/petfinder-ai-fur-good/petfinder-adoption-prediction/train \n"}
+,{"stream_name":"stdout","time":612.240219774,"data":"pawpularity: /kaggle/input/competitions/petfinder-ai-fur-good/petfinder-pawpularity-score \n"}
+,{"stream_name":"stdout","time":612.240239126,"data":"sentiment: /kaggle/input/competitions/petfinder-ai-fur-good/petfinder-adoption-prediction/train_sentiment\n"}
+,{"stream_name":"stdout","time":623.635755273,"data":"device: cuda | torch 2.11.0+cu130 | torchvision 0.26.0+cu130\n"}
+,{"stream_name":"stdout","time":624.11421004,"data":"14993 pets | long-wait (speed\u003e=3) share = 0.497 | rescuers = 5595\n"}
+,{"stream_name":"stdout","time":672.667767802,"data":"random KFold κ = 0.3343\n"}
+,{"stream_name":"stdout","time":672.6677985,"data":"GroupKFold κ   = 0.2725   \u003c- honest protocol\n"}
+,{"stream_name":"stdout","time":672.667803921,"data":"leakage inflation = +0.0618   (43s)\n"}
+,{"stream_name":"stdout","time":798.382745247,"data":"parsed 14442 sentiment jsons\n"}
+,{"stream_name":"stdout","time":798.382814587,"data":"tabular features: 18 -\u003e with sentiment: 24\n"}
+,{"stream_name":"stdout","time":799.326579355,"data":"pawpularity: 9912 images\n"}
+,{"stream_name":"stdout","time":1070.191175814,"data":"near-dup pairs=9741 | multi-image groups=157 | coverage=22.43%\n"}
+,{"stream_name":"stdout","time":1070.191211468,"data":"pre-registered rule (\u003e=1% -\u003e grouped split): GROUPED\n"}
+,{"stream_name":"stdout","time":1070.191218974,"data":"Downloading: \"https://download.pytorch.org/models/efficientnet_b0_rwightman-7f5810bc.pth\" to /root/.cache/torch/hub/checkpoints/efficientnet_b0_rwightman-7f5810bc.pth\n"}
+,{"stream_name":"stderr","time":1070.340169071,"data":"\r  0%|          | 0.00/20.5M [00:00\u003c?, ?B/s]\n"}
+,{"stream_name":"stderr","time":1070.4415147,"data":"\r  0%|          | 0.00/20.5M [00:00\u003c?, ?B/s]\r 67%|██████▋   | 13.8M/20.5M [00:00\u003c00:00, 144MB/s]\n"}
+,{"stream_name":"stderr","time":1070.471471902,"data":"\r 67%|██████▋   | 13.8M/20.5M [00:00\u003c00:00, 144MB/s]\r100%|██████████| 20.5M/20.5M [00:00\u003c00:00, 165MB/s]\n"}
+,{"stream_name":"stderr","time":1070.55360528,"data":"\r100%|██████████| 20.5M/20.5M [00:00\u003c00:00, 165MB/s]\n"}
+,{"stream_name":"stderr","time":1070.553636907,"data":"\n"}
+,{"stream_name":"stderr","time":1070.553641578,"data":"\n"}
+,{"stream_name":"stdout","time":1114.000081551,"data":"  logits 2000/9912 (44s)\n"}
+,{"stream_name":"stdout","time":1152.808857474,"data":"  logits 4000/9912 (83s)\n"}
+,{"stream_name":"stdout","time":1191.914707605,"data":"  logits 6000/9912 (122s)\n"}
+,{"stream_name":"stdout","time":1230.482883372,"data":"  logits 8000/9912 (160s)\n"}
+,{"stream_name":"stdout","time":1268.691771055,"data":"pawpularity logits (9912, 1000) (199s)\n"}
+,{"stream_name":"stdout","time":1397.06715078,"data":"M2 head comparison: {'naive_rmse': 20.591, 'ridge_rmse': 18.319, 'lgbm_rmse': 18.454, 'target': '\u003c= 18.5'} | naive is the baseline to beat\n"}
+,{"stream_name":"stdout","time":1412.002657894,"data":"adoption rows with image-1: 14652 / 14993\n"}
+,{"stream_name":"stdout","time":1450.921670244,"data":"  logits 2000/14652 (39s)\n"}
+,{"stream_name":"stdout","time":1491.594098898,"data":"  logits 4000/14652 (80s)\n"}
+,{"stream_name":"stdout","time":1532.214862809,"data":"  logits 6000/14652 (120s)\n"}
+,{"stream_name":"stdout","time":1572.623576081,"data":"  logits 8000/14652 (161s)\n"}
+,{"stream_name":"stdout","time":1614.760591594,"data":"  logits 10000/14652 (203s)\n"}
+,{"stream_name":"stdout","time":1655.798987678,"data":"  logits 12000/14652 (244s)\n"}
+,{"stream_name":"stdout","time":1696.408559841,"data":"  logits 14000/14652 (285s)\n"}
+,{"stream_name":"stdout","time":1709.79244564,"data":"adoption logits (14652, 1000) (298s)\n"}
+,{"stream_name":"stdout","time":1723.162644315,"data":"fold-internal text SVD + img PCA done\n"}
+,{"stream_name":"stdout","time":1726.021182318,"data":"base (18)                    P@100=0.870 AUC=0.6722 sp=0.3551\n"}
+,{"stream_name":"stdout","time":1729.311113343,"data":"base+sent (24)               P@100=0.920 AUC=0.6714 sp=0.3540\n"}
+,{"stream_name":"stdout","time":1744.952233286,"data":"+text SVD64 (88)             P@100=0.870 AUC=0.6644 sp=0.3452\n"}
+,{"stream_name":"stdout","time":1772.593615082,"data":"+photo synergy (154) FULL    P@100=0.940 AUC=0.6928 sp=0.4002\n"}
+,{"stream_name":"stdout","time":1773.067826203,"data":"subgroup top-100 exposure (all \u003e random):\n"}
+,{"stream_name":"stdout","time":1773.06785581,"data":"  Dogs             p100=0.95 vs random 0.54\n"}
+,{"stream_name":"stdout","time":1773.067861005,"data":"  Cats             p100=0.05 vs random 0.46\n"}
+,{"stream_name":"stdout","time":1773.067865559,"data":"  Age\u003c6mo          p100=0.06 vs random 0.65\n"}
+,{"stream_name":"stdout","time":1773.067870295,"data":"  Age 6-24mo       p100=0.52 vs random 0.25\n"}
+,{"stream_name":"stdout","time":1773.067874795,"data":"  Age\u003e24mo         p100=0.42 vs random 0.10\n"}
+,{"stream_name":"stdout","time":1773.067879268,"data":"  Healthy          p100=0.89 vs random 0.97\n"}
+,{"stream_name":"stdout","time":1773.067883605,"data":"  Not vaccinated   p100=0.10 vs random 0.48\n"}
+,{"stream_name":"stdout","time":1773.067887846,"data":"urgency decile -\u003e mean true speed (monotone = calibrated ranker): [1.83, 2.01, 2.09, 2.25, 2.37, 2.52, 2.65, 2.88, 3.07, 3.36]\n"}
+,{"stream_name":"stdout","time":1773.271420364,"data":"{\n"}
+,{"stream_name":"stdout","time":1773.271458218,"data":" \"m1_share\": 1.0,\n"}
+,{"stream_name":"stdout","time":1773.271464467,"data":" \"nosignal_share\": 0.492,\n"}
+,{"stream_name":"stdout","time":1773.271469646,"data":" \"uplift\": 2.032,\n"}
+,{"stream_name":"stdout","time":1773.271486602,"data":" \"usd_m1\": 325.0,\n"}
+,{"stream_name":"stdout","time":1773.271490735,"data":" \"usd_nosignal\": 159.9,\n"}
+,{"stream_name":"stdout","time":1773.271495194,"data":" \"ci95_m1\": [\n"}
+,{"stream_name":"stdout","time":1773.271499964,"data":"  175.0,\n"}
+,{"stream_name":"stdout","time":1773.27150458,"data":"  488.1\n"}
+,{"stream_name":"stdout","time":1773.271509397,"data":" ],\n"}
+,{"stream_name":"stdout","time":1773.271547426,"data":" \"ci95_ns\": [\n"}
+,{"stream_name":"stdout","time":1773.271551759,"data":"  50.2,\n"}
+,{"stream_name":"stdout","time":1773.27155592,"data":"  288.4\n"}
+,{"stream_name":"stdout","time":1773.271559593,"data":" ]\n"}
+,{"stream_name":"stdout","time":1773.27156329,"data":"}\n"}
+,{"stream_name":"stdout","time":1773.306485629,"data":"==============================================================\n"}
+,{"stream_name":"stdout","time":1773.306530104,"data":"PAWSPONSOR EVIDENCE CHAIN — RECOMPUTED SUMMARY\n"}
+,{"stream_name":"stdout","time":1773.306536413,"data":"==============================================================\n"}
+,{"stream_name":"stdout","time":1773.30654032,"data":"1. leakage (M1)          : random κ 0.3343 -\u003e GroupKFold κ 0.2725 (inflation +0.0618)\n"}
+,{"stream_name":"stdout","time":1773.306544925,"data":"2. M2 photo appeal       : naive 20.591 -\u003e ridge 18.319 / LGBM 18.454 (target \u003c=18.5)\n"}
+,{"stream_name":"stdout","time":1773.306548714,"data":"   near-dup probe        : pairs=9741 groups=157 coverage=22.43% -\u003e grouped\n"}
+,{"stream_name":"stdout","time":1773.30655591,"data":"3. M1 ablation (OOF)     : base P@100=0.87 | base+sent P@100=0.92 | +text P@100=0.87 | +photo P@100=0.94\n"}
+,{"stream_name":"stdout","time":1773.306559773,"data":"4. impact (simulated)    : donations to long-wait pets ×2.032 ($159.9 -\u003e $325.0 / 1k visitors)\n"}
+,{"stream_name":"stdout","time":1773.306563398,"data":"==============================================================\n"}
+,{"stream_name":"stdout","time":1773.306566876,"data":"All claims recomputed from raw data in this notebook. Repo: https://github.com/GentleACE/pawsponsor\n"}
+,{"stream_name":"stderr","time":1779.1113576,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":1779.111388801,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":1779.293160593,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":1779.293202391,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":1780.205851453,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":1780.292958699,"data":"[NbConvertApp] Writing 152849 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":1782.968484947,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":1783.605368579,"data":"[NbConvertApp] Support files will be in __results___files/\n"}
+,{"stream_name":"stderr","time":1783.605398806,"data":"[NbConvertApp] Making directory __results___files\n"}
+,{"stream_name":"stderr","time":1783.605724186,"data":"[NbConvertApp] Making directory __results___files\n"}
+,{"stream_name":"stderr","time":1783.605952615,"data":"[NbConvertApp] Making directory __results___files\n"}
+,{"stream_name":"stderr","time":1783.606197486,"data":"[NbConvertApp] Writing 419299 bytes to __results__.html\n"}
+]

@@ -2,7 +2,7 @@
 
 > Kaggle [PetFinder.my - AI Fur Good](https://www.kaggle.com/competitions/petfinder-ai-fur-good) submission — a zero-server digital fundraising system backed by two in-browser ONNX models.
 
-**Live demo**: https://rough-surf-7602.1614321813.workers.dev/  *(static hosting, free tier)*
+**Live demo**: https://rough-surf-7602.1614321813.workers.dev/ *(Cloudflare)* · Mirror: https://gentleace.github.io/pawsponsor/ *(GitHub Pages, direct access from CN networks)*
 
 ## What it is
 
