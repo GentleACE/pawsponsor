@@ -23,7 +23,7 @@ const PET_OK = /^[a-zA-Z0-9_-]{4,40}$/;
 export class Ledger {
   constructor(state) {
     this.state = state;
-    this.sql = state.ctx.storage.sql;
+    this.sql = state.storage.sql;
     this.lastSeen = new Map(); // ip -> ts, in-memory rate limit (resets on DO restart; demo-grade)
     this.sql.exec(`CREATE TABLE IF NOT EXISTS gifts (
       rid TEXT PRIMARY KEY, pet_id TEXT NOT NULL, name TEXT, item TEXT,
