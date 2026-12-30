@@ -207,14 +207,23 @@
       <div class="goal-title"><span id="goal-who"></span><span class="pill" id="goal-pill">in progress</span></div>
       <div class="goal-bar"><div class="goal-fill" id="goal-fill" style="width:0%"></div></div>
       <div class="goal-meta"><span id="goal-amounts"></span><span class="goal-togo" id="goal-togo"></span></div>
-      <div class="goal-note">progress simulated for this demo (sandbox) — your gift updates it live and is kept on this device</div>
+      <div class="goal-note" id="goal-note">loading shared ledger…</div>
+    </div>
+    <div class="row" style="flex-wrap:wrap; margin-top:8px">
+      <input id="c-name" placeholder="your name (optional)" maxlength="40" style="width:160px">
+      <input id="c-message" placeholder="say something — shows on the gift wall" maxlength="200" style="flex:1; min-width:200px">
     </div>
     <div class="row" style="flex-wrap:wrap; margin-top:8px">
       <button class="btn pay" onclick="pay(15, 'One week of food')">$15 One week of food</button>
       <button class="btn pay" onclick="pay(30, 'One vaccine shot')">$30 One vaccine shot</button>
       <button class="btn pay" onclick="pay(80, 'Spay/neuter surgery')">$80 Spay/neuter surgery</button>
     </div>
-    <p class="note" style="margin-top:8px"><b>Where your money goes:</b> in production, the sponsorship charge is collected on behalf of the individual rescuer / shelter that listed the pet (payout to their registered account, item receipts reported back to the sponsor). In this demo, payment hooks are simulated — no real charge.</p>
+    <div class="row" style="flex-wrap:wrap; margin-top:8px">
+      <input id="c-amount" type="number" min="1" max="500" placeholder="$1-500" style="width:90px">
+      <button class="btn pay" onclick="payCustom()">💛 Give your own amount</button>
+    </div>
+    <div id="gift-wall" style="display:none; margin-top:10px"></div>
+    <p class="note" style="margin-top:8px"><b>Where your money goes:</b> in production, the sponsorship charge is collected on behalf of the individual rescuer / shelter that listed the pet (payout to their registered account, item receipts reported back to the sponsor). In this demo, the <b>payment itself is simulated</b> — but the <b>ledger is real</b>: every visitor sees the same progress and gift wall.</p>
   </div>
   <button class="btn" id="edit-toggle" onclick="toggleEdit()" style="margin-top:4px">🔧 Edit profile — test fresh inputs (judge corner)</button>
   <div class="card" id="editbox" style="display:none">
@@ -265,7 +274,7 @@
     <a href="https://github.com/GentleACE/pawsponsor">💻 GitHub</a> ·
     <span>every number recomputed from raw data, honest limitations included</span>
   </div>
-  <div>demo data: real profiles + real photos · rescue partners, wait days &amp; fund progress simulated · payments sandbox</div>
+  <div>demo data: real profiles + real photos · rescue partners &amp; wait days simulated · payments simulated — <b>ledger real</b>, shared via Workers free tier · AI inference 100% in-browser</div>
 </footer>
 <div id="modal"><div class="box"><b id="pm-title">Simulating payment</b><div class="spin"></div><div class="note">sandbox: no real charge</div></div></div>
 <div class="toast" id="toast"></div>
@@ -283,8 +292,12 @@ const S = { pets: [], pool: [], photo: {}, logits: {}, payTimes: [], featOrder: 
 const $ = id => document.getElementById(id);
 function loadLS(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
 function saveLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-S.goals = loadLS("ps_goals", {});   // pet_id -> raised $（本机持久，sandbox）
-S.gifts = loadLS("ps_gifts", []);   // 捐赠历史
+S.goals = loadLS("ps_goals", {});   // pet_id -> raised $（本机持久，sandbox 降级用）
+S.gifts = loadLS("ps_gifts", []);   // 捐赠历史（本机 "My gifts" 记录）
+// 真共享账本：workers.dev 同源；GitHub Pages / 本地走跨域（Worker 已放 CORS）
+S.apiBase = /workers\.dev$/.test(location.hostname) ? "" : "https://rough-surf-7602.1614321813.workers.dev";
+S.goalLive = {};   // pet_id -> {item,target,raised,gifts}（账本真值）
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 const RESCUES = ["Selangor Furry Friends Rescue", "KL Pawline Collective", "Penang Second Chance Shelter", "Johor Stray Haven", "Ipoh Cuddle Corps"];
 const rescueFor = p => RESCUES[hashStr(p.pet_id) % RESCUES.length];
@@ -304,7 +317,8 @@ function goalFor(p) {
   return { item, target, raised: base };
 }
 function renderGoal(p) {
-  const g = goalFor(p);
+  const live = S.goalLive[p.pet_id];
+  const g = live ? { item: live.item, target: live.target, raised: live.raised } : goalFor(p);
   const pct = Math.min(100, Math.round(100 * g.raised / g.target));
   const done = g.raised >= g.target;
   $("goal-who").textContent = `${g.item} — goal $${g.target}`;
@@ -316,6 +330,37 @@ function renderGoal(p) {
   const fill = $("goal-fill");
   fill.style.width = pct + "%";
   fill.classList.toggle("tiny", pct < 14);
+  $("goal-note").textContent = live
+    ? "shared ledger — every visitor sees this same progress · payments simulated, ledger real"
+    : "offline estimate (ledger unreachable) — progress on this device only";
+}
+async function fetchState(p) {
+  try {
+    const r = await fetch(`${S.apiBase}/api/state?pet_id=${encodeURIComponent(p.pet_id)}`);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const st = await r.json();
+    S.goalLive[p.pet_id] = st;
+    if (S.cur && S.cur.pet_id === p.pet_id) { renderGoal(p); renderWall(p); }
+    return st;
+  } catch (e) {
+    if (S.cur && S.cur.pet_id === p.pet_id) renderGoal(p);   // 降级：本地口径
+    return null;
+  }
+}
+function renderWall(p) {
+  const st = S.goalLive[p.pet_id];
+  const el = $("gift-wall");
+  if (!st || !st.gifts.length) { el.style.display = "none"; return; }
+  el.style.display = "block";
+  el.innerHTML = "<b>💛 Gift wall — recent sponsorships</b>" + st.gifts.slice(0, 5).map(g =>
+    `<div class="gift-row"><span>🐾 <b>${esc(g.name)}</b> · $${g.amount} · ${esc(g.item)}${g.message ? ` · <i>“${esc(g.message)}”</i>` : ""}</span><span class="note">${new Date(g.ts).toLocaleDateString()}</span></div>`).join("") +
+    `<div class="note" style="margin-top:5px">shared across all visitors — your gift lands here too</div>`;
+}
+function payCustom() {
+  const v = Math.round(Number($("c-amount").value));
+  if (!Number.isFinite(v) || v < 1 || v > 500) { toast("amount must be $1-$500"); return; }
+  const item = (S.goalLive[S.cur.pet_id] || goalFor(S.cur)).item;
+  pay(v, item);
 }
 function giftCount() { $("gift-count").textContent = S.gifts.length; }
 function toggleGifts() {
@@ -785,6 +830,8 @@ function openDetail(id) {
   $("d-need-txt").textContent = careNeedHint(p);
   $("d-meta").textContent += ` · via ${rescueFor(p)}`;
   renderGoal(p);
+  renderWall(p);
+  fetchState(p);
   $("photo-tips").style.display = "none";
   $("editbox").style.display = S.inspector ? "block" : "none";
   syncEditLabel();
@@ -844,36 +891,50 @@ $("up").onchange = ev => {
     .catch(e => $("up-out").textContent = "failed: " + e.message);
 };
 
-async function pay(amount, item) {
+async function pay(amount, item, message, name) {
   const now = Date.now();
   S.payTimes = S.payTimes.filter(t => now - t < 60000);
   if (S.payTimes.length >= 5) { toast("bot-guard demo: too many payments within a minute — blocked"); return; }
   S.payTimes.push(now);
+  const p = S.cur;
+  message = (message ?? ($("c-message") ? $("c-message").value : "") ?? "").trim();
+  name = (name ?? ($("c-name") ? $("c-name").value : "") ?? "").trim();
   $("pm-title").textContent = `Simulating $${amount} payment (${item})`;
   $("modal").classList.add("on");
   await new Promise(r => setTimeout(r, 900));
   $("modal").classList.remove("on");
-  const p = S.cur;
   const ub = urgencyBadge(p.espeed || 0);
-  const rid = "PS-" + hashStr(p.pet_id + Date.now()).toString(36).toUpperCase().slice(0, 6);
-  // 目标进度推进 + 捐赠历史（本机持久）
-  if (S.goals[p.pet_id] === undefined) S.goals[p.pet_id] = goalFor(p).raised;
-  const g = goalFor(p);
-  if (g.item === item) S.goals[p.pet_id] = Math.min(g.target, g.raised + amount);
-  saveLS("ps_goals", S.goals);
-  S.gifts.push({ rid, pet_id: p.pet_id, name: p.name, item, amount, at: new Date().toLocaleDateString() });
+  // 真共享账本优先；不可达时降级为本地 sandbox 记录
+  let live = null;
+  try {
+    const r = await fetch(`${S.apiBase}/api/donate`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pet_id: p.pet_id, amount, item, name, message }) });
+    if (r.status === 429) { toast("ledger rate limit — wait a few seconds and retry"); return; }
+    if (r.ok) live = await r.json();
+  } catch (e) { /* offline -> local fallback */ }
+  const rid = live ? live.rid : "PS-" + hashStr(p.pet_id + ":" + now).toString(36).toUpperCase().slice(0, 6);
+  if (live) {
+    S.goalLive[p.pet_id] = live;
+  } else {
+    if (S.goals[p.pet_id] === undefined) S.goals[p.pet_id] = goalFor(p).raised;
+    if (goalFor(p).item === item) S.goals[p.pet_id] = Math.min(goalFor(p).target, S.goals[p.pet_id] + amount);
+    saveLS("ps_goals", S.goals);
+  }
+  S.gifts.push({ rid, pet_id: p.pet_id, name: p.name, item, amount, message, at: new Date().toLocaleDateString() });
   saveLS("ps_gifts", S.gifts);
   giftCount();
+  const modeNote = live ? "on the shared ledger — visible to every visitor" : "saved on this device only (ledger offline)";
   $("s3-card").innerHTML = `<div class="row">
     <img src="${p.img}" alt="${p.name}">
     <div class="grow">
       <div><b>I sponsored ${p.name}'s ${item}!</b></div>
       <div class="note">$${amount} · ${ub.label}</div>
       <div class="note">via ${rescueFor(p)}</div>
+      ${message ? `<div class="note">“${esc(message)}”</div>` : ""}
       <div class="note">Join me on PawSponsor to help overlooked shelter pets.</div>
     </div>
   </div>`;
-  $("s3-body").innerHTML = `You sponsored <b>${p.name}</b>'s "${item}" ($${amount}).<br>receipt <b>${rid}</b> (sandbox) · photo score ${S.photo[p.id] !== undefined ? S.photo[p.id].toFixed(1) : "running"} · urgency ${(p.espeed || 0).toFixed(3)}`;
+  $("s3-body").innerHTML = `You sponsored <b>${p.name}</b>'s "${item}" ($${amount}).<br>receipt <b>${rid}</b> (sandbox) · ${modeNote}<br>photo score ${S.photo[p.id] !== undefined ? S.photo[p.id].toFixed(1) : "running"} · urgency ${(p.espeed || 0).toFixed(3)}`;
   $("s3-update").innerHTML = `✓ Day 0 — "${item}" reserved for ${p.name} · receipt ${rid}<br>✓ Day 3 — rescuer confirms the item was delivered · photo update posted to sponsors<br>✓ Day 7 — ${p.name}'s gift wall shows your sponsorship (share it to double the impact)`;
   show("s3");
 }

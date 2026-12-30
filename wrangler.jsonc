@@ -2,9 +2,16 @@
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "rough-surf-7602",
   "account_id": "d4ddedc6bc0de8f836e7a2280f1c4174",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-29",
   "workers_dev": true,
   "assets": {
-    "directory": "./app/mvp"
-  }
+    "directory": "./app/mvp",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "LEDGER", "class_name": "Ledger" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ledger"] }]
 }

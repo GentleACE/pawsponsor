@@ -1,0 +1,95 @@
+// PawSponsor ledger — Durable Object (built-in SQLite), real shared donation state on the $0 free tier.
+// AI inference stays 100% client-side; this is a 4-endpoint accounting stub only.
+// Payments are still simulated; the ledger is real: every visitor sees the same progress + gift wall.
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Max-Age": "86400",
+};
+const json = (obj, status = 200) =>
+  new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json", ...CORS } });
+
+// Must match index.html hashStr exactly (FNV-1a 32-bit) — deterministic baselines
+function hashStr(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+const ITEMS = [["One week of food", 15], ["One vaccine shot", 30], ["Spay/neuter surgery", 80]];
+const PET_OK = /^[a-zA-Z0-9_-]{4,40}$/;
+
+export class Ledger {
+  constructor(state) {
+    this.state = state;
+    this.sql = state.ctx.storage.sql;
+    this.lastSeen = new Map(); // ip -> ts, in-memory rate limit (resets on DO restart; demo-grade)
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS gifts (
+      rid TEXT PRIMARY KEY, pet_id TEXT NOT NULL, name TEXT, item TEXT,
+      amount INTEGER, message TEXT, ts INTEGER)`);
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS gifts_pet ON gifts (pet_id, ts)`);
+  }
+
+  baselineFor(pet_id) {
+    const [item, target] = ITEMS[hashStr(pet_id + "g") % 3];
+    const pct = 25 + (hashStr(pet_id + "r") % 66); // 25–90%, same formula as the front-end
+    return { item, target, seed: Math.round((target * pct) / 100) };
+  }
+
+  snapshot(pet_id) {
+    const b = this.baselineFor(pet_id);
+    let donated = 0;
+    const gifts = [];
+    const cur = this.sql.exec(
+      `SELECT name, item, amount, message, ts FROM gifts WHERE pet_id = ? ORDER BY ts DESC LIMIT 20`, pet_id);
+    for (const row of cur) {
+      gifts.push({ name: row[0], item: row[1], amount: row[2], message: row[3], ts: row[4] });
+      if (row[1] === b.item) donated += row[2];
+    }
+    const raised = Math.min(b.target, b.seed + donated);
+    return { pet_id, item: b.item, target: b.target, raised,
+             pct: Math.round((100 * raised) / b.target), gifts };
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/api/state") {
+      const pet_id = url.searchParams.get("pet_id") || "";
+      if (!PET_OK.test(pet_id)) return json({ error: "bad pet_id" }, 400);
+      return json(this.snapshot(pet_id));
+    }
+    if (url.pathname === "/api/donate" && request.method === "POST") {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "bad json" }, 400); }
+      const pet_id = String(body.pet_id || "").slice(0, 40);
+      const amount = Math.round(Number(body.amount));
+      const item = String(body.item || "").slice(0, 40);
+      const name = String(body.name || "Anonymous").trim().slice(0, 40) || "Anonymous";
+      const message = String(body.message || "").trim().slice(0, 200);
+      if (!PET_OK.test(pet_id)) return json({ error: "bad pet_id" }, 400);
+      if (!Number.isFinite(amount) || amount < 1 || amount > 500) return json({ error: "amount must be $1-$500" }, 400);
+      const b = this.baselineFor(pet_id);
+      if (item !== b.item) return json({ error: "item mismatch" }, 400);
+      const ip = request.headers.get("cf-connecting-ip") || "x";
+      const now = Date.now();
+      if (now - (this.lastSeen.get(ip) || 0) < 5000) return json({ error: "slow down" }, 429);
+      this.lastSeen.set(ip, now);
+      const rid = "PS-" + hashStr(pet_id + ":" + now + ":" + ip).toString(36).toUpperCase().slice(0, 6);
+      this.sql.exec(`INSERT INTO gifts (rid, pet_id, name, item, amount, message, ts) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        rid, pet_id, name, item, amount, message, now);
+      return json({ rid, ...this.snapshot(pet_id) });
+    }
+    return json({ error: "not found" }, 404);
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+    const stub = env.LEDGER.get(env.LEDGER.idFromName("global"));
+    return stub.fetch(request);
+  },
+};
