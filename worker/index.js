@@ -41,11 +41,11 @@ export class Ledger {
     const b = this.baselineFor(pet_id);
     let donated = 0;
     const gifts = [];
-    const cur = this.sql.exec(
-      `SELECT name, item, amount, message, ts FROM gifts WHERE pet_id = ? ORDER BY ts DESC LIMIT 20`, pet_id);
-    for (const row of cur) {
-      gifts.push({ name: row[0], item: row[1], amount: row[2], message: row[3], ts: row[4] });
-      if (row[1] === b.item) donated += row[2];
+    const rows = this.sql.exec(
+      `SELECT name, item, amount, message, ts FROM gifts WHERE pet_id = ? ORDER BY ts DESC LIMIT 20`, pet_id).toArray();
+    for (const r of rows) {
+      gifts.push({ name: r.name, item: r.item, amount: r.amount, message: r.message, ts: r.ts });
+      if (r.item === b.item) donated += r.amount;
     }
     const raised = Math.min(b.target, b.seed + donated);
     return { pet_id, item: b.item, target: b.target, raised,
