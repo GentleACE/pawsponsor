@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PawSponsor — AI Sponsor Engine (Demo)</title>
+<meta property="og:title" content="PawSponsor — sponsor a shelter pet who's been waiting too long">
+<meta property="og:description" content="In-browser AI ranks the most overlooked pets first, scores photo quality live, and turns $15/$30/$80 into a concrete item: food, a vaccine shot, or a spay/neuter surgery. Zero server cost.">
+<meta property="og:image" content="og_card.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -99,6 +104,25 @@
   .btn.filt { padding:6px 13px; font-size:13px; }
   .btn.filt.on { background:var(--tang2); }
   .card.pick { border-color:#2F9E44; background:#F8FFF9; }
+  /* --- sponsorship goal (手账进度贴纸) --- */
+  .goal-wrap { margin-top:10px; border:2px dashed var(--line); border-radius:14px 12px 18px 12px; padding:12px 14px; background:#FFF6E9; position:relative; }
+  .goal-wrap::before { content:"🎯"; position:absolute; top:-13px; left:14px; font-size:19px; transform:rotate(-8deg); background:var(--paper); padding:0 4px; border-radius:6px; }
+  .goal-title { font-size:13px; font-weight:800; color:#5B3A29; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+  .goal-bar { height:18px; border:1.5px solid var(--line); border-radius:4px 12px 4px 12px; background:#fff; margin-top:8px; box-shadow:inset 1px 1px 0 rgba(91,58,41,.08); position:relative; }
+  .goal-fill { height:100%; border-radius:3px 10px 3px 10px; background:repeating-linear-gradient(45deg, var(--tang) 0 9px, var(--tang2) 9px 18px); transition:width .5s; position:relative; min-width:0; }
+  .goal-fill::after { content:"🐾"; position:absolute; right:-7px; top:50%; transform:translateY(-50%) rotate(14deg); font-size:13px; filter:drop-shadow(0 1px 0 rgba(91,58,41,.25)); }
+  .goal-fill.tiny::after { content:""; }
+  .goal-meta { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12px; margin-top:6px; font-weight:800; color:#5B3A29; }
+  .goal-togo { color:#E8590C; }
+  .goal-note { font-size:10.5px; color:var(--mut); margin-top:5px; }
+  .pill { font-size:10.5px; font-weight:800; padding:2px 9px; border-radius:10px 4px 10px 4px; background:var(--mint); border:1.5px solid #2F9E44; transform:rotate(-1.5deg); white-space:nowrap; }
+  .pill.done { background:#FFD8A8; border-color:#E8590C; }
+  .rescue-line { font-size:11px; color:var(--mut); margin-top:3px; }
+  .wait-badge { display:inline-block; font-size:10.5px; font-weight:800; color:#E8590C; background:#FFF3BF; border:1.5px dashed #E8590C; border-radius:3px 9px 3px 9px; padding:1px 7px; transform:rotate(-1deg); margin-left:4px; }
+  /* --- my gifts / footer --- */
+  .gift-row { display:flex; justify-content:space-between; gap:8px; font-size:12.5px; padding:7px 2px; border-bottom:1px dashed rgba(91,58,41,.25); flex-wrap:wrap; }
+  .site-footer { max-width:780px; margin:26px auto 0; padding:14px 16px 30px; border-top:2px dashed rgba(91,58,41,.25); font-size:12px; color:var(--mut); text-align:center; line-height:1.9; }
+  .site-footer a { color:#C2410C; font-weight:800; text-decoration:none; }
   #loadbar { position:fixed; top:0; left:0; right:0; height:5px; z-index:100; pointer-events:none; transition:opacity .4s; }
   #loadbar-fill { height:100%; width:0%; background:repeating-linear-gradient(45deg, var(--tang) 0 9px, var(--tang2) 9px 18px); transition:width .15s; }
   @media (max-width:560px) {
@@ -140,10 +164,16 @@
   </div>
   <div class="row" style="margin:8px 0">
     <button class="btn" onclick="addRandom()">🎲 Surprise me!</button>
+    <button class="btn" onclick="toggleGifts()">🎁 My gifts (<span id="gift-count">0</span>)</button>
     <span class="note" id="pool-info"></span>
   </div>
+  <div id="gifts-panel" class="card" style="display:none"></div>
   <div id="ref-slot"></div>
   <div id="list"></div>
+  <div class="card" id="rescuer-card">
+    <b>🐾 For rescuers &amp; small shelters</b>
+    <p class="note" style="margin:6px 0 0">List your pets and our in-browser AI puts long-wait animals in front of donors first, flags pets whose photos undersell them (live photo scoring), and breaks care costs into concrete items donors understand. Hosting is static &amp; free — all AI runs on the visitor's device, so there are no API bills to sustain. <i>(Rescuer onboarding is simulated in this demo; the backend is on the product roadmap.)</i></p>
+  </div>
 </section>
 
 <section id="s2" class="screen">
@@ -173,6 +203,12 @@
   </div>
   <div class="card">
     <b>Pick a sponsorship item (money → concrete use, sandbox payment)</b>
+    <div class="goal-wrap" id="goal-box">
+      <div class="goal-title"><span id="goal-who"></span><span class="pill" id="goal-pill">in progress</span></div>
+      <div class="goal-bar"><div class="goal-fill" id="goal-fill" style="width:0%"></div></div>
+      <div class="goal-meta"><span id="goal-amounts"></span><span class="goal-togo" id="goal-togo"></span></div>
+      <div class="goal-note">progress simulated for this demo (sandbox) — your gift updates it live and is kept on this device</div>
+    </div>
     <div class="row" style="flex-wrap:wrap; margin-top:8px">
       <button class="btn pay" onclick="pay(15, 'One week of food')">$15 One week of food</button>
       <button class="btn pay" onclick="pay(30, 'One vaccine shot')">$30 One vaccine shot</button>
@@ -209,6 +245,10 @@
     <h2 style="color:#5B3A29">Thank you for sponsoring!</h2>
     <div id="s3-card" class="share-card"></div>
     <div id="s3-body" class="note"></div>
+    <div class="card" style="text-align:left; margin-top:12px">
+      <b>📦 What happens next <span class="pill" style="transform:rotate(1deg)">simulated</span></b>
+      <div class="note" style="margin:6px 0 0; line-height:1.8" id="s3-update"></div>
+    </div>
     <div class="row" style="justify-content:center; margin-top:12px">
       <button class="btn primary" onclick="share()">Share this pet</button>
       <button class="btn" onclick="show('s1')">Back to list</button>
@@ -218,6 +258,15 @@
 </section>
 
 </main>
+<footer class="site-footer">
+  <div><b>PawSponsor</b> — in-browser AI demo · all models run on your device · server inference cost $0</div>
+  <div>
+    <a href="https://www.kaggle.com/code/gentleace/pawsponsor-evidence-chain-honest-validation">📊 Evidence notebook</a> ·
+    <a href="https://github.com/GentleACE/pawsponsor">💻 GitHub</a> ·
+    <span>every number recomputed from raw data, honest limitations included</span>
+  </div>
+  <div>demo data: real profiles + real photos · rescue partners, wait days &amp; fund progress simulated · payments sandbox</div>
+</footer>
 <div id="modal"><div class="box"><b id="pm-title">Simulating payment</b><div class="spin"></div><div class="note">sandbox: no real charge</div></div></div>
 <div class="toast" id="toast"></div>
 
@@ -232,6 +281,61 @@ const S = { pets: [], pool: [], photo: {}, logits: {}, payTimes: [], featOrder: 
             ridge: null, lastM2ms: 0, inspector: false, filter: "all", refId: null, abMode: "m1",
             perf: { m1ms: [], m2ms: [], init: {}, net: {} } };
 const $ = id => document.getElementById(id);
+function loadLS(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
+function saveLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+S.goals = loadLS("ps_goals", {});   // pet_id -> raised $（本机持久，sandbox）
+S.gifts = loadLS("ps_gifts", []);   // 捐赠历史
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const RESCUES = ["Selangor Furry Friends Rescue", "KL Pawline Collective", "Penang Second Chance Shelter", "Johor Stray Haven", "Ipoh Cuddle Corps"];
+const rescueFor = p => RESCUES[hashStr(p.pet_id) % RESCUES.length];
+const WAIT_BANDS = { 0: null, 1: [2, 6], 2: [9, 28], 3: [32, 95], 4: null };
+function waitTextFor(p) {
+  if (p.true_speed === 0) return "new arrival";
+  if (p.true_speed === 4 || p.true_speed === undefined) return "waiting 100+ days";
+  const b = WAIT_BANDS[p.true_speed];
+  const days = b[0] + (hashStr(p.pet_id + "w") % (b[1] - b[0] + 1));
+  return `waiting ${days} days`;
+}
+const ITEMS = [["One week of food", 15], ["One vaccine shot", 30], ["Spay/neuter surgery", 80]];
+function goalFor(p) {
+  const [item, target] = ITEMS[hashStr(p.pet_id + "g") % 3];
+  const base = (S.goals[p.pet_id] !== undefined) ? S.goals[p.pet_id]
+    : Math.round(target * (25 + hashStr(p.pet_id + "r") % 66) / 100);   // 初始已筹 25–90%
+  return { item, target, raised: base };
+}
+function renderGoal(p) {
+  const g = goalFor(p);
+  const pct = Math.min(100, Math.round(100 * g.raised / g.target));
+  const done = g.raised >= g.target;
+  $("goal-who").textContent = `${g.item} — goal $${g.target}`;
+  $("goal-amounts").textContent = `raised $${g.raised} of $${g.target} (${pct}%)`;
+  $("goal-togo").textContent = done ? "goal reached 🎉" : `only $${g.target - g.raised} to go`;
+  const pill = $("goal-pill");
+  pill.textContent = done ? "funded!" : "in progress";
+  pill.classList.toggle("done", done);
+  const fill = $("goal-fill");
+  fill.style.width = pct + "%";
+  fill.classList.toggle("tiny", pct < 14);
+}
+function giftCount() { $("gift-count").textContent = S.gifts.length; }
+function toggleGifts() {
+  const pan = $("gifts-panel");
+  const on = pan.style.display === "none";
+  pan.style.display = on ? "block" : "none";
+  if (on) renderGifts();
+}
+function renderGifts() {
+  const pan = $("gifts-panel");
+  if (!S.gifts.length) {
+    pan.innerHTML = "<b>🎁 My gifts</b><p class='note' style='margin:6px 0 0'>No gifts yet — sponsor a buddy and it will show up here (kept on this device · sandbox).</p>";
+    return;
+  }
+  const total = S.gifts.reduce((s, g) => s + g.amount, 0);
+  pan.innerHTML = "<b>🎁 My gifts</b> <span class='note'>(kept on this device · sandbox)</span>" +
+    S.gifts.slice().reverse().map(g =>
+      `<div class="gift-row"><span>🐾 <b>${g.name}</b> — ${g.item}</span><span>$${g.amount} · ${g.at} · <b>${g.rid}</b></span></div>`).join("") +
+    `<div class="gift-row" style="border-bottom:none"><b>Total</b><b>$${total}</b></div>`;
+}
 const SPEED_NAMES = ["Adopted same day", "1-7 days", "8-30 days", "31-100 days", "Not adopted"];
 const HEALTH = {1: "Healthy", 2: "Minor injury", 3: "Serious injury"};
 
@@ -579,6 +683,7 @@ function renderList() {
     const boost = (sc !== undefined && p.espeed >= 2.6 && sc < 35) ? `<span class="tag boost">📷 Needs Photo Boost</span>` : "";
     const human = `<b>${i + 1}. ${p.name}</b>${p === pick ? pickTag : ""}<span class="tag ${ub.cls}">${ub.label}</span>${ph}${boost}
         <div class="note">${p.species} · ${p.age_mo}mo · ${HEALTH[p.health]} · ${careNeedHint(p)}</div>
+        <div class="rescue-line">via ${rescueFor(p)} · <span class="wait-badge">⏳ ${waitTextFor(p)}</span></div>
         <div class="bar" style="width:${w}%"></div>`;
     const ml = `<b>${i + 1}. ${p.name}</b> ${p === pick ? pickTag : ""}<span class="mlflag">ML</span>
         <div class="note mlrow">GT: <b>${SPEED_NAMES[p.true_speed]}</b> · urgency <b>${p.espeed.toFixed(3)}</b> · photo ${sc !== undefined ? sc.toFixed(1) : "…"}</div>
@@ -678,6 +783,8 @@ function openDetail(id) {
   $("d-story").textContent = p.desc || "";
   $("d-story").style.display = p.desc ? "block" : "none";
   $("d-need-txt").textContent = careNeedHint(p);
+  $("d-meta").textContent += ` · via ${rescueFor(p)}`;
+  renderGoal(p);
   $("photo-tips").style.display = "none";
   $("editbox").style.display = S.inspector ? "block" : "none";
   syncEditLabel();
@@ -748,15 +855,26 @@ async function pay(amount, item) {
   $("modal").classList.remove("on");
   const p = S.cur;
   const ub = urgencyBadge(p.espeed || 0);
+  const rid = "PS-" + hashStr(p.pet_id + Date.now()).toString(36).toUpperCase().slice(0, 6);
+  // 目标进度推进 + 捐赠历史（本机持久）
+  if (S.goals[p.pet_id] === undefined) S.goals[p.pet_id] = goalFor(p).raised;
+  const g = goalFor(p);
+  if (g.item === item) S.goals[p.pet_id] = Math.min(g.target, g.raised + amount);
+  saveLS("ps_goals", S.goals);
+  S.gifts.push({ rid, pet_id: p.pet_id, name: p.name, item, amount, at: new Date().toLocaleDateString() });
+  saveLS("ps_gifts", S.gifts);
+  giftCount();
   $("s3-card").innerHTML = `<div class="row">
     <img src="${p.img}" alt="${p.name}">
     <div class="grow">
       <div><b>I sponsored ${p.name}'s ${item}!</b></div>
       <div class="note">$${amount} · ${ub.label}</div>
+      <div class="note">via ${rescueFor(p)}</div>
       <div class="note">Join me on PawSponsor to help overlooked shelter pets.</div>
     </div>
   </div>`;
-  $("s3-body").innerHTML = `You sponsored <b>${p.name}</b>'s "${item}" ($${amount}).<br>photo score ${S.photo[p.id] !== undefined ? S.photo[p.id].toFixed(1) : "running"} · urgency ${(p.espeed || 0).toFixed(3)}`;
+  $("s3-body").innerHTML = `You sponsored <b>${p.name}</b>'s "${item}" ($${amount}).<br>receipt <b>${rid}</b> (sandbox) · photo score ${S.photo[p.id] !== undefined ? S.photo[p.id].toFixed(1) : "running"} · urgency ${(p.espeed || 0).toFixed(3)}`;
+  $("s3-update").innerHTML = `✓ Day 0 — "${item}" reserved for ${p.name} · receipt ${rid}<br>✓ Day 3 — rescuer confirms the item was delivered · photo update posted to sponsors<br>✓ Day 7 — ${p.name}'s gift wall shows your sponsorship (share it to double the impact)`;
   show("s3");
 }
 
@@ -782,6 +900,7 @@ function initRefBanner() {
 }
 
 main().catch(e => { $("hud").textContent = "init failed: " + e.message; showErr("init failed: " + e.message); });
+giftCount();
 </script>
 </body>
 </html>
