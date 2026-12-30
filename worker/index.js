@@ -32,24 +32,29 @@ export class Ledger {
   }
 
   baselineFor(pet_id) {
-    const [item, target] = ITEMS[hashStr(pet_id + "g") % 3];
-    const pct = 25 + (hashStr(pet_id + "r") % 66); // 25–90%, same formula as the front-end
-    return { item, target, seed: Math.round((target * pct) / 100) };
+    const target = 90 + (hashStr(pet_id + "t") % 61);   // care fund $90–$150
+    const pct = 20 + (hashStr(pet_id + "r") % 61);      // seeded 20–80%
+    return { target, seed: Math.round((target * pct) / 100) };
   }
 
-  snapshot(pet_id) {
+  snapshot(pet_id, full) {
     const b = this.baselineFor(pet_id);
     let donated = 0;
+    const byItem = {};
     const gifts = [];
+    const lim = full ? 200 : 20;
+    const totalRow = this.sql.exec(`SELECT COUNT(*) AS n FROM gifts WHERE pet_id = ?`, pet_id).toArray();
+    const total = totalRow.length ? totalRow[0].n : 0;
     const rows = this.sql.exec(
-      `SELECT name, item, amount, message, ts FROM gifts WHERE pet_id = ? ORDER BY ts DESC LIMIT 20`, pet_id).toArray();
+      `SELECT name, item, amount, message, ts FROM gifts WHERE pet_id = ? ORDER BY ts DESC LIMIT ${lim}`, pet_id).toArray();
     for (const r of rows) {
       gifts.push({ name: r.name, item: r.item, amount: r.amount, message: r.message, ts: r.ts });
-      if (r.item === b.item) donated += r.amount;
+      donated += r.amount;
+      byItem[r.item] = (byItem[r.item] || 0) + r.amount;
     }
     const raised = Math.min(b.target, b.seed + donated);
-    return { pet_id, item: b.item, target: b.target, raised,
-             pct: Math.round((100 * raised) / b.target), gifts };
+    return { pet_id, target: b.target, raised, pct: Math.round((100 * raised) / b.target),
+             by_item: byItem, total, gifts };
   }
 
   async fetch(request) {
@@ -57,7 +62,7 @@ export class Ledger {
     if (url.pathname === "/api/state") {
       const pet_id = url.searchParams.get("pet_id") || "";
       if (!PET_OK.test(pet_id)) return json({ error: "bad pet_id" }, 400);
-      return json(this.snapshot(pet_id));
+      return json(this.snapshot(pet_id, url.searchParams.get("full") === "1"));
     }
     if (url.pathname === "/api/donate" && request.method === "POST") {
       let body;
@@ -65,12 +70,12 @@ export class Ledger {
       const pet_id = String(body.pet_id || "").slice(0, 40);
       const amount = Math.round(Number(body.amount));
       const item = String(body.item || "").slice(0, 40);
-      const name = String(body.name || "Anonymous").trim().slice(0, 40) || "Anonymous";
+      const anonymous = body.anonymous === true;
+      const name = anonymous ? "Anonymous" : (String(body.name || "Anonymous").trim().slice(0, 40) || "Anonymous");
       const message = String(body.message || "").trim().slice(0, 200);
       if (!PET_OK.test(pet_id)) return json({ error: "bad pet_id" }, 400);
       if (!Number.isFinite(amount) || amount < 1 || amount > 500) return json({ error: "amount must be $1-$500" }, 400);
-      const b = this.baselineFor(pet_id);
-      if (item !== b.item) return json({ error: "item mismatch" }, 400);
+      if (!ITEMS.some(x => x[0] === item)) return json({ error: "unknown item" }, 400);
       const ip = request.headers.get("cf-connecting-ip") || "x";
       const now = Date.now();
       if (now - (this.lastSeen.get(ip) || 0) < 5000) return json({ error: "slow down" }, 429);
@@ -78,7 +83,7 @@ export class Ledger {
       const rid = "PS-" + hashStr(pet_id + ":" + now + ":" + ip).toString(36).toUpperCase().slice(0, 6);
       this.sql.exec(`INSERT INTO gifts (rid, pet_id, name, item, amount, message, ts) VALUES (?, ?, ?, ?, ?, ?, ?)`,
         rid, pet_id, name, item, amount, message, now);
-      return json({ rid, ...this.snapshot(pet_id) });
+      return json({ rid, ...this.snapshot(pet_id, false) });
     }
     return json({ error: "not found" }, 404);
   }

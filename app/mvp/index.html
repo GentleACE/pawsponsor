@@ -207,11 +207,13 @@
       <div class="goal-title"><span id="goal-who"></span><span class="pill" id="goal-pill">in progress</span></div>
       <div class="goal-bar"><div class="goal-fill" id="goal-fill" style="width:0%"></div></div>
       <div class="goal-meta"><span id="goal-amounts"></span><span class="goal-togo" id="goal-togo"></span></div>
+      <div class="goal-note" id="goal-byitem"></div>
       <div class="goal-note" id="goal-note">loading shared ledger…</div>
     </div>
     <div class="row" style="flex-wrap:wrap; margin-top:8px">
-      <input id="c-name" placeholder="your name (optional)" maxlength="40" style="width:160px">
-      <input id="c-message" placeholder="say something — shows on the gift wall" maxlength="200" style="flex:1; min-width:200px">
+      <input id="c-name" placeholder="your name (optional)" maxlength="40" style="width:150px">
+      <input id="c-message" placeholder="say something — shows on the gift wall" maxlength="200" style="flex:1; min-width:180px">
+      <label class="toggle" style="white-space:nowrap"><input type="checkbox" id="c-anon"> anonymous</label>
     </div>
     <div class="row" style="flex-wrap:wrap; margin-top:8px">
       <button class="btn pay" onclick="pay(15, 'One week of food')">$15 One week of food</button>
@@ -311,56 +313,79 @@ function waitTextFor(p) {
 }
 const ITEMS = [["One week of food", 15], ["One vaccine shot", 30], ["Spay/neuter surgery", 80]];
 function goalFor(p) {
-  const [item, target] = ITEMS[hashStr(p.pet_id + "g") % 3];
-  const base = (S.goals[p.pet_id] !== undefined) ? S.goals[p.pet_id]
-    : Math.round(target * (25 + hashStr(p.pet_id + "r") % 66) / 100);   // 初始已筹 25–90%
-  return { item, target, raised: base };
+  const target = 90 + hashStr(p.pet_id + "t") % 61;          // care fund $90-$150（与 Worker 同式）
+  const baseSeed = Math.round(target * (20 + hashStr(p.pet_id + "r") % 61) / 100);
+  const raised = Math.min(target, baseSeed + (S.goals[p.pet_id] || 0));
+  return { target, raised };
 }
 function renderGoal(p) {
   const live = S.goalLive[p.pet_id];
-  const g = live ? { item: live.item, target: live.target, raised: live.raised } : goalFor(p);
-  const pct = Math.min(100, Math.round(100 * g.raised / g.target));
-  const done = g.raised >= g.target;
-  $("goal-who").textContent = `${g.item} — goal $${g.target}`;
-  $("goal-amounts").textContent = `raised $${g.raised} of $${g.target} (${pct}%)`;
-  $("goal-togo").textContent = done ? "goal reached 🎉" : `only $${g.target - g.raised} to go`;
-  const pill = $("goal-pill");
-  pill.textContent = done ? "funded!" : "in progress";
-  pill.classList.toggle("done", done);
-  const fill = $("goal-fill");
-  fill.style.width = pct + "%";
-  fill.classList.toggle("tiny", pct < 14);
-  $("goal-note").textContent = live
-    ? "shared ledger — every visitor sees this same progress · payments simulated, ledger real"
-    : "offline estimate (ledger unreachable) — progress on this device only";
+  if (live) {
+    const done = live.raised >= live.target;
+    $("goal-who").textContent = `Care fund — goal $${live.target}`;
+    $("goal-amounts").textContent = `raised $${live.raised} of $${live.target} (${live.pct}%)`;
+    $("goal-togo").textContent = done ? "goal reached 🎉" : `only $${live.target - live.raised} to go`;
+    const pill = $("goal-pill");
+    pill.textContent = done ? "funded!" : "in progress";
+    pill.classList.toggle("done", done);
+    const fill = $("goal-fill");
+    fill.style.width = live.pct + "%";
+    fill.classList.toggle("tiny", live.pct < 14);
+    const bi = live.by_item || {};
+    $("goal-byitem").textContent = "so far — " + ITEMS.map(([n]) => `${n.replace("One ", "").replace("Spay/neuter surgery", "spay/neuter")}: $${bi[n] || 0}`).join(" · ");
+    $("goal-note").textContent = "shared ledger — every visitor sees this same progress · payments simulated, ledger real";
+  } else {
+    const g = goalFor(p);
+    const pct = Math.min(100, Math.round(100 * g.raised / g.target));
+    const done = g.raised >= g.target;
+    $("goal-who").textContent = `Care fund — goal $${g.target}`;
+    $("goal-amounts").textContent = `raised $${g.raised} of $${g.target} (${pct}%)`;
+    $("goal-togo").textContent = done ? "goal reached 🎉" : `only $${g.target - g.raised} to go`;
+    const pill = $("goal-pill");
+    pill.textContent = done ? "funded!" : "in progress";
+    pill.classList.toggle("done", done);
+    const fill = $("goal-fill");
+    fill.style.width = pct + "%";
+    fill.classList.toggle("tiny", pct < 14);
+    $("goal-byitem").textContent = "";
+    $("goal-note").textContent = "offline estimate (ledger unreachable) — progress on this device only";
+  }
 }
-async function fetchState(p) {
+async function fetchState(p, full) {
   try {
-    const r = await fetch(`${S.apiBase}/api/state?pet_id=${encodeURIComponent(p.pet_id)}`);
+    const r = await fetch(`${S.apiBase}/api/state?pet_id=${encodeURIComponent(p.pet_id)}&full=${full ? 1 : 0}`);
     if (!r.ok) throw new Error("HTTP " + r.status);
     const st = await r.json();
     S.goalLive[p.pet_id] = st;
-    if (S.cur && S.cur.pet_id === p.pet_id) { renderGoal(p); renderWall(p); }
+    if (S.cur && S.cur.pet_id === p.pet_id) { renderGoal(p); renderWall(p, full); }
     return st;
   } catch (e) {
     if (S.cur && S.cur.pet_id === p.pet_id) renderGoal(p);   // 降级：本地口径
     return null;
   }
 }
-function renderWall(p) {
+let wallFull = false;
+function renderWall(p, full) {
   const st = S.goalLive[p.pet_id];
   const el = $("gift-wall");
   if (!st || !st.gifts.length) { el.style.display = "none"; return; }
+  const list = st.gifts;
+  const shown = full ? list : list.slice(0, 5);
   el.style.display = "block";
-  el.innerHTML = "<b>💛 Gift wall — recent sponsorships</b>" + st.gifts.slice(0, 5).map(g =>
+  el.innerHTML = "<b>💛 Gift wall</b>" + shown.map(g =>
     `<div class="gift-row"><span>🐾 <b>${esc(g.name)}</b> · $${g.amount} · ${esc(g.item)}${g.message ? ` · <i>“${esc(g.message)}”</i>` : ""}</span><span class="note">${new Date(g.ts).toLocaleDateString()}</span></div>`).join("") +
-    `<div class="note" style="margin-top:5px">shared across all visitors — your gift lands here too</div>`;
+    (!full && st.total > 5 ? `<button class="btn filt" onclick="openFullHistory()">📜 Show full public history (${st.total} gifts)</button>` : "") +
+    `<div class="note" style="margin-top:5px">public history — shared across all visitors; choose “anonymous” to hide your name</div>`;
 }
+async function openFullHistory() {
+  wallFull = true;
+  await fetchState(S.cur, true);
+}
+function preferredItem(p) { return (p.health > 1 || p.vaccinated !== 1) ? "One vaccine shot" : "One week of food"; }
 function payCustom() {
   const v = Math.round(Number($("c-amount").value));
   if (!Number.isFinite(v) || v < 1 || v > 500) { toast("amount must be $1-$500"); return; }
-  const item = (S.goalLive[S.cur.pet_id] || goalFor(S.cur)).item;
-  pay(v, item);
+  pay(v, preferredItem(S.cur));
 }
 function giftCount() { $("gift-count").textContent = S.gifts.length; }
 function toggleGifts() {
@@ -829,9 +854,10 @@ function openDetail(id) {
   $("d-story").style.display = p.desc ? "block" : "none";
   $("d-need-txt").textContent = careNeedHint(p);
   $("d-meta").textContent += ` · via ${rescueFor(p)}`;
+  wallFull = false;
   renderGoal(p);
-  renderWall(p);
-  fetchState(p);
+  renderWall(p, false);
+  fetchState(p, false);
   $("photo-tips").style.display = "none";
   $("editbox").style.display = S.inspector ? "block" : "none";
   syncEditLabel();
@@ -905,10 +931,11 @@ async function pay(amount, item, message, name) {
   $("modal").classList.remove("on");
   const ub = urgencyBadge(p.espeed || 0);
   // 真共享账本优先；不可达时降级为本地 sandbox 记录
+  const anon = $("c-anon") && $("c-anon").checked;
   let live = null;
   try {
     const r = await fetch(`${S.apiBase}/api/donate`, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pet_id: p.pet_id, amount, item, name, message }) });
+      body: JSON.stringify({ pet_id: p.pet_id, amount, item, name: anon ? "" : name, message, anonymous: anon }) });
     if (r.status === 429) { toast("ledger rate limit — wait a few seconds and retry"); return; }
     if (r.ok) live = await r.json();
   } catch (e) { /* offline -> local fallback */ }
@@ -916,8 +943,8 @@ async function pay(amount, item, message, name) {
   if (live) {
     S.goalLive[p.pet_id] = live;
   } else {
-    if (S.goals[p.pet_id] === undefined) S.goals[p.pet_id] = goalFor(p).raised;
-    if (goalFor(p).item === item) S.goals[p.pet_id] = Math.min(goalFor(p).target, S.goals[p.pet_id] + amount);
+    toast("ledger unreachable — gift saved on this device only");
+    S.goals[p.pet_id] = (S.goals[p.pet_id] || 0) + amount;
     saveLS("ps_goals", S.goals);
   }
   S.gifts.push({ rid, pet_id: p.pet_id, name: p.name, item, amount, message, at: new Date().toLocaleDateString() });
