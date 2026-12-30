@@ -89,7 +89,13 @@ export default {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-    const stub = env.LEDGER.get(env.LEDGER.idFromName("global"));
-    return stub.fetch(request);
+    try {
+      const stub = env.LEDGER.get(env.LEDGER.idFromName("global"));
+      return await stub.fetch(request);
+    } catch (e) {
+      // 临时调试透出：定位 1101 后移除
+      return json({ error: "worker exception", detail: String((e && e.message) || e),
+                    stack: String((e && e.stack) || "").slice(0, 400) }, 500);
+    }
   },
 };
