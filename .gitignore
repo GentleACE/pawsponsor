@@ -11,3 +11,4 @@ __pycache__/
 .workbuddy/
 *.pyc
 kaggle_run/rivals/
+kaggle_run/
