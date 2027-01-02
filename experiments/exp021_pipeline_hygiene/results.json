@@ -32,9 +32,9 @@
       "lw_share_a": 0.1964,
       "lw_share_b": 0.1762,
       "delta_lw_share_pp": -2.01,
-      "pct_faster": 0.3776,
+      "pct_faster": 0.4957,
       "pct_changed": 0.8733,
-      "pct_slower": 0.4957
+      "pct_slower": 0.3776
     },
     "photoamt_1to4_poor_photo_subset": {
       "mean_speed_a": 2.6277,
@@ -43,9 +43,9 @@
       "lw_share_a": 0.2626,
       "lw_share_b": 0.1853,
       "delta_lw_share_pp": -7.73,
-      "pct_faster": 0.2649,
+      "pct_faster": 0.7351,
       "pct_changed": 1.0,
-      "pct_slower": 0.7351
+      "pct_slower": 0.2649
     },
     "photoamt_4to1_all": {
       "mean_speed_a": 2.5081,
@@ -54,9 +54,9 @@
       "lw_share_a": 0.1964,
       "lw_share_b": 0.2071,
       "delta_lw_share_pp": 1.07,
-      "pct_faster": 0.5103,
+      "pct_faster": 0.2845,
       "pct_changed": 0.7948,
-      "pct_slower": 0.2845
+      "pct_slower": 0.5103
     },
     "monotone_check": {
       "up_is_faster": true,

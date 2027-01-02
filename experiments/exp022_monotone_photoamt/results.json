@@ -1,0 +1,52 @@
+{
+  "unconstrained": {
+    "p_at_100": 0.84,
+    "auc": 0.6748,
+    "spearman": 0.361,
+    "cf_1to4_pure_increase": {
+      "n": 8445,
+      "delta_mean_speed": 0.0541,
+      "lw_share_a": 0.2244,
+      "lw_share_b": 0.1861,
+      "pct_faster": 0.6139,
+      "pct_slower": 0.384
+    },
+    "cf_4to1_pure_decrease": {
+      "n": 11577,
+      "delta_mean_speed": -0.0544,
+      "lw_share_a": 0.1768,
+      "lw_share_b": 0.2029,
+      "pct_faster": 0.34,
+      "pct_slower": 0.6599
+    }
+  },
+  "constrained": {
+    "p_at_100": 0.85,
+    "auc": 0.6726,
+    "spearman": 0.3583,
+    "cf_1to4_pure_increase": {
+      "n": 8445,
+      "delta_mean_speed": 0.0904,
+      "lw_share_a": 0.2315,
+      "lw_share_b": 0.1783,
+      "pct_faster": 0.8212,
+      "pct_slower": 0.0
+    },
+    "cf_4to1_pure_decrease": {
+      "n": 11577,
+      "delta_mean_speed": -0.0966,
+      "lw_share_a": 0.1734,
+      "lw_share_b": 0.216,
+      "pct_faster": 0.0,
+      "pct_slower": 0.9635
+    }
+  },
+  "gates": {
+    "monotonicity_hold": true,
+    "p100_cost": -0.01,
+    "p100_cost_ok": true,
+    "effect_gain_x": 1.67,
+    "exp021_artifact_note": "exp021's '49.6% slower at 1->4' mixed in samples whose photoamt was >=4 (override = decrease); the clean monotonicity evidence is the pure-increase subset (pa<=1) only",
+    "caveat": "monotone is an imposed prior; counterfactual remains associative, not causal"
+  }
+}

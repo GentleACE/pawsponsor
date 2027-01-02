@@ -145,9 +145,9 @@ def cf_block(o_a, o_b, label):
             "delta_mean_speed": round(float(d.mean()), 4),
             "lw_share_a": round(float((o_a >= 3).mean()), 4), "lw_share_b": round(float((o_b >= 3).mean()), 4),
             "delta_lw_share_pp": round(float((o_b >= 3).mean() - (o_a >= 3).mean()) * 100, 2),
-            "pct_faster": round(float((d < 0).mean()), 4),
+            "pct_faster": round(float((d > 0).mean()), 4),   # d>0 => 覆盖后预测更小 => faster（标签修正）
             "pct_changed": round(float((d != 0).mean()), 4),
-            "pct_slower": round(float((d > 0).mean()), 4)}
+            "pct_slower": round(float((d < 0).mean()), 4)}
 
 pa1 = Xtab.values[:, PA_IDX] <= 1
 results["part_b_counterfactual"] = {

@@ -519,8 +519,8 @@ def build():
     smoke = ("import matplotlib\nmatplotlib.use('Agg')  # 非交互后端：plt.show() 不阻塞\n\n"
              + "\n\n# %% cell ----\n".join(s for t, s in CELLS if t == "code"))
     (HERE / "smoke_run.py").write_text(smoke, encoding="utf-8")
-    meta = {"id": "gentleace/pawsponsor-evidence-chain",
-            "title": "PawSponsor Evidence Chain: Honest Validation and In-browser Deploy",
+    meta = {"id": "gentleace/pawsponsor-evidence-chain-honest-validation",
+            "title": "PawSponsor Evidence Chain: Honest Validation",
             "code_file": "kaggle_notebook.ipynb", "language": "python", "kernel_type": "notebook",
             "is_private": "true", "enable_gpu": "true", "enable_internet": "true",
             "competition_sources": ["petfinder-ai-fur-good"], "dataset_sources": [], "kernel_sources": []}
